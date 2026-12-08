@@ -55,7 +55,7 @@ a.btn[disabled],a.btn[aria-disabled="true"]{pointer-events:none}
 :focus-visible{outline:2.5px solid var(--gold);outline-offset:3px}
 /* clip-path clips outlines and outer shadows, so cut controls scribe the ring inward —
    two-tone so it reads on a gold face as well as on navy. */
-.btn:focus-visible,.locpill:focus-visible,.nav-phone:focus-visible,.seg:focus-visible,.nav-links a:focus-visible{
+.btn:focus-visible,.locpill:focus-visible,.nav-phone:focus-visible,.nav-tk:focus-visible,.seg:focus-visible,.nav-links a:focus-visible{
 outline:none;box-shadow:inset 0 0 0 2px var(--scribe),inset 0 0 0 4px var(--gold)}
 .btn:focus-visible:active,.seg:focus-visible:active,.locpill:focus-visible:active{
 box-shadow:inset 0 0 0 2px var(--scribe),inset 0 0 0 4px var(--gold),inset 0 6px 4px -4px rgba(10,43,65,.4)}
@@ -76,7 +76,23 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -2px 0 rgba(212,175,55,.7
 .nav-in>*{align-self:center}
 .nav-in>.nav-links{align-self:stretch}
 .nav-in>[data-auth-slot]{min-width:0}
+/* Signed in, the account chip is the bar's give (added 2026-12-05): it runs wider than
+   "Sign in / Sign up", so the name shortens to an ellipsis (the full address is its
+   tooltip) instead of the links running under it or the bar running off the screen. */
+.nav-in>.nav-links{flex-shrink:0}
+.nav-in .rc-chip{max-width:min(230px,100%)}
+.nav-in .rc-chip>:not(.rc-who){flex:none;white-space:nowrap}
 .nav-in .brand{margin-right:14px}
+/* Until Oswald arrives (the fonts load with display=swap, and never arrive if Google Fonts is
+   blocked) the bar draws in a stand-in. Plain Arial runs a fifth to a quarter wider than
+   Oswald, enough to push Sign in off a phone's screen now that the Takeoff tag shares the bar,
+   so the bar's stand-in is Arial scaled down to Oswald's width (added 2026-12-06). Latin
+   letters only: a glyph Oswald lacks, like an arrow, still falls back at full size. */
+@font-face{font-family:'Oswald stand-in';src:local('Arial'),local('ArialMT'),local('Helvetica'),local('Roboto'),local('Roboto-Regular');
+font-weight:100 500;size-adjust:80%;unicode-range:U+0020-007E,U+00A0-00FF}
+@font-face{font-family:'Oswald stand-in';src:local('Arial Bold'),local('Arial-BoldMT'),local('Helvetica Bold'),local('Helvetica-Bold'),local('Roboto Bold'),local('Roboto-Bold');
+font-weight:600 900;size-adjust:80%;unicode-range:U+0020-007E,U+00A0-00FF}
+.nav-in{--disp:'Oswald','Oswald stand-in',sans-serif}
 @media(max-width:900px){.nav-in{min-height:56px;gap:10px}.nav-in .brand{margin-right:auto}}.brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;flex:none}
 .brand b{font-family:var(--disp);font-size:21px;color:#fff;letter-spacing:.04em;font-weight:700;text-transform:uppercase}
 .brand b i{font-style:normal;color:var(--gold)}
@@ -224,23 +240,54 @@ footer{background:var(--night);color:#8B98A3;padding-block:30px;font-size:13px}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.001ms!important;animation-duration:.001ms!important}}
 /* The nav carries more items than fit on one line at every width, so they give
    way in order as the window narrows: the links tighten, then the brand tagline
-   goes, then the page-specific button, then the menu, then the phone. The row
-   never wraps — a wrapped label turns a pill into a tall oval. */
+   goes, then the page-specific button, then the phone, then the Takeoff doorway's
+   icon as the cells tighten again, then the menu (the Takeoff tag stands in for it
+   and the phone comes back), then the phone, then the Takeoff tag's icon (it keeps its
+   word), and on the narrowest phones the word gives way to the icon. The row never
+   wraps — a wrapped label turns a pill into a tall oval. */
 .nav-links>a{white-space:nowrap}
-/* the fit ladder: cells tighten, then the byline goes, then the nav CTA */
-@media(max-width:1320px){.nav-links a{padding:0 8px}}
-@media(max-width:1240px){.brand span{display:none}}
-@media(max-width:1180px){.nav-in>.btn{display:none}}
+/* the fit ladder, measured 2026-12-05 on every page that carries it, signed out (the
+   widest bar), with a 15px scrollbar (none on phones, whose scrollbars float). The
+   tightest pages set each step: roll forming and trim (the longest page buttons) the
+   first three, the home page the rest, the 404 page the phone steps. */
+@media(max-width:1450px){.nav-links a{padding:0 8px}}
+@media(max-width:1410px){.brand span{display:none}}
+@media(max-width:1270px){.nav-in:has(.nav-drop)>.btn{display:none}}
+@media(max-width:1180px){.nav-in>.btn{display:none}}/* the members page, which has room for its order button */
+/* These steps start at 900.02px, not 901px: the link row goes at 900px, and a zoomed or
+   scaled window can be 900.5px wide, which a 901px step would leave with neither. */
+@media(min-width:900.02px) and (max-width:1180px){.nav-in>.nav-phone{display:none}}
+@media(min-width:900.02px) and (max-width:1020px){.nav-in{gap:10px}.nav-in .brand{margin-right:0}
+.nav-links a,.nav-in .nav-links a.app{padding:0 6px}.nav-in .nav-drop>a.app img{display:none}}
+@media(min-width:900.02px) and (max-width:940px){.nav-links a,.nav-in .nav-links a.app{padding:0 5px}
+.nav-in [data-auth-slot] .btn{padding:0 11px}}
+/* phones: the bar closes up so the Takeoff tag keeps its icon and word down to 375px. Short
+   of that the tag keeps its word and drops the icon (on its own at 20px the roof plan reads
+   as an envelope); only phones under 350px get the icon alone. Signed in, the account chip
+   needs the room sooner: word only at 440px, icon only under 360px. */
+@media(max-width:400px){.nav-in{gap:8px}.nav-in [data-auth-slot] .btn{padding:0 11px}.nav-in .nav-tk{padding:0 10px 0 15px}}
+@media(max-width:374px){.nav-in .nav-tk img{display:none}}
+@media(max-width:440px){html[data-signed-in] .nav-in .nav-tk img{display:none}}
+@media(max-width:349px){.nav-in .nav-tk img{display:block}.nav-in .nav-tk span{display:none}}
+@media(max-width:359px){html[data-signed-in] .nav-in .nav-tk img{display:block}html[data-signed-in] .nav-in .nav-tk span{display:none}}
 
 /* nav phone (added 2026-08-27) — a coil tag, cut to a point on its leading edge */
-.nav-phone{display:inline-flex;align-items:center;min-height:40px;padding:0 14px 0 18px;
+.nav-phone,.nav-tk{display:inline-flex;align-items:center;min-height:40px;padding:0 14px 0 18px;
 font-family:var(--mono);font-size:12.5px;font-weight:500;letter-spacing:.06em;color:var(--gold);
 background-color:rgba(212,175,55,.1);border:0;border-radius:0;text-decoration:none;white-space:nowrap;flex:none;
 box-shadow:inset 0 0 0 1px rgba(212,175,55,.42);clip-path:var(--tag);
 transition:background-color var(--press) linear,color var(--press) linear,box-shadow var(--press) linear}
-.nav-phone:hover{background-color:rgba(212,175,55,.2);color:var(--gold-soft);box-shadow:inset 0 0 0 1px rgba(212,175,55,.75)}
-.nav-phone:active{background-color:rgba(212,175,55,.3)}
-@media(pointer:coarse){.nav-phone{min-height:44px}}
+.nav-phone:hover,.nav-tk:hover{background-color:rgba(212,175,55,.2);color:var(--gold-soft);box-shadow:inset 0 0 0 1px rgba(212,175,55,.75)}
+.nav-phone:active,.nav-tk:active{background-color:rgba(212,175,55,.3)}
+@media(pointer:coarse){.nav-phone,.nav-tk{min-height:44px}}
+/* Takeoff tag (added 2026-12-05): below 900px the link row goes and there is no menu, so the
+   takeoff keeps a door of its own in the bar, just before Sign in: the phone's coil tag, lit a
+   step brighter, with the app's icon and the doorway's own word. It goes straight to the app. */
+.nav-tk{display:none;gap:7px;padding:0 12px 0 16px;font-family:var(--body);font-size:13.5px;font-weight:600;letter-spacing:0;
+color:var(--gold-soft);background-color:rgba(212,175,55,.14);box-shadow:inset 0 0 0 1px rgba(212,175,55,.6)}
+.nav-tk:hover{color:#fff}
+.nav-tk img{width:20px;height:20px;border-radius:0;display:block;flex:none}
+@media(max-width:900px){.nav-tk{display:inline-flex}}
 /* buttons in the nav bar run compact and never wrap — a wrapped label makes the plate tall */
 .nav-in .btn{white-space:nowrap;flex:none;min-height:40px;padding:0 15px;font-size:12.5px;letter-spacing:.05em}
 @media(pointer:coarse){.nav-in .btn{min-height:44px}}@media(max-width:680px){.nav-phone{display:none}}
@@ -300,6 +347,16 @@ box-shadow:inset 1px 0 0 rgba(212,175,55,.35),inset -1px 0 0 rgba(212,175,55,.35
 box-shadow:inset 1px 0 0 rgba(212,175,55,.5),inset -1px 0 0 rgba(212,175,55,.5),inset 0 -2px 0 var(--gold)}
 .nav-links a.app.on{background-color:rgba(212,175,55,.18);color:#fff;
 box-shadow:inset 1px 0 0 rgba(212,175,55,.5),inset -1px 0 0 rgba(212,175,55,.5),inset 0 -3px 0 var(--gold)}
+/* Takeoff is a doorway too (added 2026-12-05): the same lit cell on every page's nav, with
+   the app's icon. Its arrow keeps the 5px gap every menu arrow gets (7px gap less 2), and the
+   link after it drops its scribe tick, which would double the cell's gold side rule. */
+.nav-drop>a.app::after{margin-left:-2px}
+.nav-links .nav-drop:has(>a.app)+a{background-image:none}
+/* Keyboard focus: the lit cells, the current page and the menu's rows each redraw their own
+   rules above, so they take the scribed ring back here, or a tab onto them would show
+   nothing (added 2026-12-06). */
+.nav-links a.on:focus-visible,.nav-links a.app:focus-visible,.nav-links .nav-menu a:focus-visible{
+outline:none;box-shadow:inset 0 0 0 2px var(--scribe),inset 0 0 0 4px var(--gold)}
 
 /* the shining gold sweeps are decoration — hold them still rather than let the
    global reduced-motion rule replay them every .001ms (added 2026-09-04) */
