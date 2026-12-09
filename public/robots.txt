@@ -5,6 +5,7 @@
 User-agent: *
 Allow: /
 Disallow: /directory-admin.html
+Disallow: /takeoff-activity.html
 Disallow: /manage-listing.html
 Disallow: /confirm.html
 Disallow: /api/

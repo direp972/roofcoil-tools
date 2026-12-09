@@ -121,7 +121,7 @@ assert.match(prerender, /slotOnlyChange\(git\(`show /, "the sitemap's lastmod pa
 
 // The sign-in-only pages hold the line back until a view shows, so it never sits alone under
 // the nav (behind the sign-in box) while signed out.
-for (const [page, cls, views] of [["manage-listing.html", "mlver", ["loaderr", "unlinked", "manage"]], ["directory-admin.html", "admver", ["locked", "admin"]]]) {
+for (const [page, cls, views] of [["manage-listing.html", "mlver", ["loaderr", "unlinked", "manage"]], ["directory-admin.html", "admver", ["locked", "admin"]], ["takeoff-activity.html", "tkver", ["locked", "admin"]]]) {
   const html = read(`public/${page}`);
   assert.match(html, new RegExp(`<div class="[^"]*\\b${cls}\\b[^"]*"[^>]*><p data-rc-versions="website"`), `${page}: the line sits in its .${cls} wrapper`);
   assert.ok(html.includes(`.${cls}{display:none}`), `${page}: .${cls} starts hidden`);
