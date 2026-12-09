@@ -457,7 +457,7 @@ function patchDirectory(html, all) {
 
 /* ── sitemap + llms.txt ───────────────────────────────────────────────────── */
 async function staticPages() {
-  const skip = new Set(["confirm.html", "directory-admin.html", "manage-listing.html"]);
+  const skip = new Set(["confirm.html", "directory-admin.html", "manage-listing.html", "takeoff-activity.html"]);
   const out = [];
   const add = async (rel, loc, priority) => {
     const html = await fs.readFile(path.join(ROOT, "public", rel), "utf8");
