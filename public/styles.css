@@ -84,7 +84,7 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -2px 0 rgba(212,175,55,.7
    itself, so the slot took the chip's whole uncapped width while the chip stopped at 230px:
    a long name or email left the bar ending in empty space (49.6px on the home page at
    1600px, up to 274px on bars with fewer links), and a staff chip's Admin moved the bar by
-   up to 23px as it appeared. "Sign in / Sign up" (123–131px) stays under the cap. */
+   up to 23px as it appeared. "Sign in / Sign up" (119–131px) stays under the cap. */
 .nav-in>.nav-links{flex-shrink:0}
 .nav-in .rc-chip{max-width:100%}
 .nav-in .rc-chip>:not(.rc-who){flex:none;white-space:nowrap}
