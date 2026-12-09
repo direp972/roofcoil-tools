@@ -28,6 +28,8 @@ body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{displa
 .filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
 .filters .seg{min-height:32px;padding:0 11px;font-size:12px}
 .filters .seg b{font-family:var(--mono);font-size:10px;font-weight:500;margin-left:6px;opacity:.75}
+/* a search looks through everyone, whichever chip is lit */
+.filters.idle .seg{opacity:.5}
 .people{display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 230px);min-height:200px;overflow:auto;margin:0 -8px;padding:0 8px}
 @media(max-width:960px){.people{max-height:420px}}
 .person{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:var(--r-sm);padding:9px 11px;cursor:pointer}
@@ -257,6 +259,7 @@ function drawPeople(){
   const words=$("#q").value.toLowerCase().split(/\s+/).filter(Boolean);
   // a search looks through everyone; the chips narrow the list only while the box is empty
   const list=people.filter(p=>words.length?words.every(w=>p._hay.includes(w)):passes(p,filter));
+  $("#filters").classList.toggle("idle",words.length>0);
   $("#p-count").textContent=list.length;
   if(!list.length){box.append(el("p","empty",words.length?"No one matches that.":"No one here yet."));return}
   for(const p of list){
@@ -402,9 +405,9 @@ function runItem(run,rs,casesById){
   // which reader read it, or why it was turned away, in the reader's own words
   if(ok)lines.push(ln(run.parser&&run.parser!=="none"&&!walls?"Read by the "+readerName(run.parser)+" reader":null,
     num(run.checks_total)?run.checks_passed+"/"+run.checks_total+" checks passed":null,
-    num(run.duration_ms)!=null?Math.max(1,Math.round(run.duration_ms/1000))+" s":null));
+    num(run.duration_ms)!=null?"took "+Math.max(1,Math.round(run.duration_ms/1000))+" s":null));
   else{
-    lines.push(ln(run.parser&&run.parser!=="none"?"The "+readerName(run.parser)+" reader tried it":"No reader for this file",num(run.duration_ms)!=null?Math.max(1,Math.round(run.duration_ms/1000))+" s":null));
+    lines.push(ln(run.parser&&run.parser!=="none"?"The "+readerName(run.parser)+" reader tried it":"No reader for this file",num(run.duration_ms)!=null?"took "+Math.max(1,Math.round(run.duration_ms/1000))+" s":null));
     if(run.error)lines.push(el("div","why",run.error));
   }
   if(rs.length){
