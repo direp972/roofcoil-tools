@@ -26,7 +26,7 @@ export const SECTIONS = [
   { id: "new-order", app: "shop", name: "New Order", version: "3.2.2" },
   { id: "pricing-catalog", app: "shop", name: "Pricing & Catalog", version: "2.3.1" },
   { id: "shop-floor", app: "shop", name: "Shop Floor & Orders", version: "2.0.1" },
-  { id: "directory", app: "website", name: "Supplier Directory", version: "1.1.8" },
+  { id: "directory", app: "website", name: "Supplier Directory", version: "1.1.9" },
   { id: "website", app: "website", name: "Website & Free Tools", version: "1.6.0" },
 ];
 
