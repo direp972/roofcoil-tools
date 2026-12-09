@@ -270,6 +270,34 @@ footer{background:var(--night);color:#8B98A3;padding-block:30px;font-size:13px}
 @media(max-width:440px){html[data-signed-in] .nav-in .nav-tk img{display:none}}
 @media(max-width:349px){.nav-in .nav-tk img{display:block}.nav-in .nav-tk span{display:none}}
 @media(max-width:359px){html[data-signed-in] .nav-in .nav-tk img{display:block}html[data-signed-in] .nav-in .nav-tk span{display:none}}
+/* Staff (added 2026-12-08): their chip carries Admin as well as Sign out, two buttons that
+   don't shorten, so where the bar was tight the name had nothing left to give and the
+   chip's cut corner clipped Sign out (17.8px at 360px; 15.5px on the home page at 901px,
+   about 30px with a desktop scrollbar). A staff chip closes up instead: tighter buttons
+   and gaps buy back the room, and the name still shortens with "…" as a roofer's does.
+   Where the room left is too small for "👤 N…" the name drops out whole, then the icon,
+   rather than being sliced: the name box wraps what doesn't fit onto a second line it
+   never shows (its empty ::before holds the first line open) and centres a lone icon.
+   "N…" assumes a Latin-width first letter; a CJK one can still lose a dot of the "…".
+   Admin and Sign out match in height because auth.js gives Admin Sign out's
+   line-height:normal. auth.js adds rc-staff when the Admin link shows; where the name was
+   already shortened the chip keeps its width then, elsewhere it grows by Admin less what
+   the close-up saves (about 27px for a name of two letters or more; it was 58px).
+   Measured 2026-12-09 on every page with the bar, 320–1600px, real scrollbar on desktop,
+   in Oswald and in its stand-in. */
+.nav-in .rc-chip.rc-staff{gap:5px;padding:7px 6px 7px 9px}
+.nav-in .rc-chip.rc-staff>a.rc-admin,.nav-in .rc-chip.rc-staff>button{padding:5px 6px;letter-spacing:.05em}
+.nav-in .rc-chip.rc-staff>.rc-who{display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;height:1.55em;line-height:1.55}
+.nav-in .rc-chip.rc-staff>.rc-who::before{content:"";height:100%}
+/* 1.25em holds the emoji's ink in the major emoji fonts (Apple 0.92em, Noto 1.06em, Segoe
+   0.99–1.12em); Windows' Segoe advances a wider 1.37em, which would hide the icon sooner */
+.nav-in .rc-chip.rc-staff .rc-ico{flex:none;width:1.25em;letter-spacing:0}
+.nav-in .rc-chip.rc-staff .rc-who-name{flex:1 1 0;min-width:calc(2ch + .3em);margin-left:1ch;overflow:hidden;text-overflow:ellipsis}
+/* the site's focus ring reaches 5.5px; drawn 1px out it stays clear of the next button */
+.nav-in .rc-chip.rc-staff>:focus-visible{outline-offset:1px}
+/* the home page's 901px step is the tightest bar on the site: in the stand-in font Sign out
+   was 1.4px short there, so the buttons give up one more px a side */
+@media(min-width:900.02px) and (max-width:940px){.nav-in .rc-chip.rc-staff>a.rc-admin,.nav-in .rc-chip.rc-staff>button{padding:5px}}
 
 /* nav phone (added 2026-08-27) — a coil tag, cut to a point on its leading edge */
 .nav-phone,.nav-tk{display:inline-flex;align-items:center;min-height:40px;padding:0 14px 0 18px;
