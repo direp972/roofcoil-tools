@@ -8,6 +8,8 @@
 //                                      adds anything published since this build)
 //   dist/sitemap.xml                   every public page plus the supplier pages
 //   dist/llms.txt                      a plain-text map of the site for AI assistants
+// and then fills the footer line with the website's section versions (versions.mjs) on every
+// page under dist/ that has a slot for it (scripts/site-versions.mjs).
 //
 // Listing text is applicant-submitted: everything is escaped, and every URL passes the
 // same gates the directory page applies before it becomes an href.
@@ -21,6 +23,7 @@ import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_CATALOG, catalogToRows } from "../supabase/functions/_shared/catalog.mjs";
 import "../public/catalog-colors.js"; // the pages' own color index: globalThis.rcCatalogColors / rcCatalogColorsFromRows
+import { stampVersionLines, slotOnlyChange } from "./site-versions.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.resolve(process.env.OUT_DIR || path.join(ROOT, "dist"));
@@ -108,8 +111,17 @@ function splitCity(city) {
   if (i < 0) return { locality: titleCaseCity(c), region: "" };
   return { locality: titleCaseCity(c.slice(0, i).trim()), region: c.slice(i + 1).trim().replace(/\b([a-z])/g, (m) => m.toUpperCase()) };
 }
+// When a page last changed, for the sitemap's lastmod. A commit that only added or moved the
+// page's version slot changed the footer's line, not the page, so it is passed over.
 function gitDate(rel) {
-  try { const d = execSync(`git log -1 --format=%cI -- "${rel}"`, { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); return d || null; } catch { return null; }
+  const git = (args) => execSync(`git ${args}`, { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 << 20 }).toString();
+  try {
+    for (const row of git(`log --format=%H%x09%cI -- "${rel}"`).split("\n").filter(Boolean)) {
+      const [hash, date] = row.split("\t");
+      if (!slotOnlyChange(git(`show --format= --unified=0 --no-color --no-ext-diff ${hash} -- "${rel}"`))) return date || null;
+    }
+    return null;
+  } catch { return null; }
 }
 const day = (iso) => (iso ? String(iso).slice(0, 10) : null);
 
@@ -185,9 +197,9 @@ const NAV = (tag) => `<a class="ribbon" href="/get-listed.html"><b>Suppliers &am
     <a href="/articles/">Resources</a>
     <a href="/suppliers.html">Find a supplier</a>
     <a href="/get-listed.html">Get listed</a>
-    <span class="nav-drop"><a href="/metal-roof-takeoff">Takeoff</a><span class="nav-menu"><a href="/metal-roof-takeoff">Roof &amp; wall takeoff</a><a href="/metal-roof-takeoff#calculator">Panel calculator</a><a href="https://takeoff.roofcoil.com">Run a takeoff ↗</a></span></span>
+    <span class="nav-drop"><a href="/metal-roof-takeoff" class="app"><img src="/takeoff-app-icon.svg" width="20" height="20" alt="">Takeoff</a><span class="nav-menu"><a href="https://takeoff.roofcoil.com">Run a takeoff ↗</a><a href="/metal-roof-takeoff">Roof &amp; wall takeoff</a><a href="/metal-roof-takeoff#calculator">Panel calculator</a></span></span>
   </nav>
-  <a class="nav-phone" href="tel:+19729447963">972-944-7963</a><span data-auth-slot></span>
+  <a class="nav-phone" href="tel:+19729447963">972-944-7963</a><a class="nav-tk" href="https://takeoff.roofcoil.com" aria-label="Run a takeoff"><img src="/takeoff-app-icon.svg" width="20" height="20" alt=""><span>Takeoff</span></a><span data-auth-slot></span>
 </div></header>`;
 const FOOTER = `<footer><div class="f-bot" style="flex-direction:column;gap:10px;align-items:flex-start">
   <nav style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px">
@@ -205,6 +217,7 @@ const FOOTER = `<footer><div class="f-bot" style="flex-direction:column;gap:10px
     <span>© 2026 RoofCoil · <a href="tel:+19729447963" style="color:inherit;text-decoration:none">972-944-7963</a> · <a href="mailto:orders@roofcoil.com" style="color:inherit;text-decoration:none">orders@roofcoil.com</a></span>
     <span class="mono" style="letter-spacing:.12em;text-transform:uppercase">Search by ability · color · location</span>
   </div>
+  <p data-rc-versions="website" style="margin:0;font-size:11.5px;font-variant-numeric:tabular-nums"></p>
 </div></footer>`;
 const CARD_CSS = `.co{background:var(--card);border:1px solid rgba(15,61,92,.1);border-radius:12px;padding:20px 22px;margin-bottom:12px;box-shadow:var(--shadow-1)}
 .co-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:8px}
@@ -444,7 +457,7 @@ function patchDirectory(html, all) {
 
 /* ── sitemap + llms.txt ───────────────────────────────────────────────────── */
 async function staticPages() {
-  const skip = new Set(["confirm.html", "directory-admin.html", "manage-listing.html"]);
+  const skip = new Set(["confirm.html", "directory-admin.html", "manage-listing.html", "takeoff-activity.html"]);
   const out = [];
   const add = async (rel, loc, priority) => {
     const html = await fs.readFile(path.join(ROOT, "public", rel), "utf8");
@@ -477,9 +490,9 @@ function llmsTxt(pages, all) {
 
 Every listed shop has its own page under /suppliers/ with a LocalBusiness record, the exact abilities it runs, colors carried, locations and contact details. Ability names are a fixed taxonomy (below); the directory at /suppliers.html filters on them and accepts ?ability=<name>, ?color=<name> and ?loc=<city> query strings.
 
-RoofCoil Takeoff (https://takeoff.roofcoil.com, free with a RoofCoil account; explained, with sign-up, at ${SITE}/metal-roof-takeoff) turns an EagleView Premium report PDF or EagleView XML data export into a metal roof takeoff in seconds: a cut length for every standing seam or PBR panel, a panel layout drawing, the installation order per facet, a bill of materials (clips, screws, trim in 10 ft sticks, Z-closures, butyl, sealant, underlayment, ice and water shield), trim drawn as the parts the shop bends with the 4 x 10 flat sheets they take, a trim map coloring each roof edge by the trim that goes on it, and pass/fail checks against the report's printed totals. Its panel systems include SS450, SS150, SS100, SSQ200, SSQ675, FF100 and PBR / R-panel, and it compares up to five options on the same roof. Other report formats are sent to the RoofCoil team rather than guessed at.
+RoofCoil Takeoff (https://takeoff.roofcoil.com, free with a RoofCoil account; explained, with sign-up, at ${SITE}/metal-roof-takeoff) turns a roof measurement report (EagleView Premium PDF, XML or DXF; HOVER XML or roof report PDF; Roofr; AppliCad Roofplan XML; Instant Roofer; rooforders; iRoofing; SketchMyRoof; FirstMate; Nearmap; Ridge Top Aerial) into a metal roof takeoff in seconds: a cut length for every standing seam or PBR panel, a panel layout drawing, the installation order per facet, a bill of materials (clips, screws, trim in 10 ft sticks, Z-closures, butyl, sealant, underlayment, ice and water shield), trim drawn as the parts the shop bends with the 4 x 10 flat sheets they take, a trim map coloring each roof edge by the trim that goes on it, and pass/fail checks against the report's printed totals. Its panel systems include SS450, SS150, SS100, SSQ200, SSQ675, FF100 and PBR / R-panel, and it compares up to five options on the same roof. RoofScope and RoofSnap reports, whose roof diagrams are pictures, and construction drawing sets (from their roof plan sheet) open in its Plan Tracer, where the roof is traced and then taken off the same way. Totals-only reports such as EagleView Bid Perfect and QuickSquares can't be laid out, and other formats are sent to the RoofCoil team rather than guessed at.
 
-The same tool does sheet metal takeoffs for walls (explained on the same page, ${SITE}/metal-roof-takeoff, which also has a free standing seam panel calculator and a coverage-by-coil-width table): walls entered from the drawings or the field (eave walls, gable ends, shed walls, the strip of a taller wall above a lower roof) with doors and windows by tag such as 3068 or size such as 14x14, overhead doors and inside and outside corners, laid out with vertical standing seam or PBR panels (short pieces over doors, panels ordered full length and cut around windows, gable panels at their long side), with the cut list, wall trim in 10 ft sticks cut run by run (corners, base, eave and gable tops, wall-to-roof flashing, J-trim at openings), closures, screws, sealant, house wrap and a wall report PDF. A drawing set dropped on the takeoff is recognized and opens a wall takeoff with the drawings attached; walls are entered from the elevations, not read automatically.
+The same tool does sheet metal takeoffs for walls (explained on the same page, ${SITE}/metal-roof-takeoff, which also has a free standing seam panel calculator and a coverage-by-coil-width table): walls entered from the drawings or the field (eave walls, gable ends, shed walls, the strip of a taller wall above a lower roof) with doors and windows by tag such as 3068 or size such as 14x14, overhead doors and inside and outside corners, laid out with vertical standing seam or PBR panels (short pieces over doors, panels ordered full length and cut around windows, gable panels at their long side), with the cut list, wall trim in 10 ft sticks cut run by run (corners, base, eave and gable tops, wall-to-roof flashing, J-trim at openings), closures, screws, sealant, house wrap and a wall report PDF. For the walls, the drawing set is attached to a wall takeoff and each wall is entered from the elevations.
 
 ## Key pages
 ${line(`${SITE}/`, "Home")}
@@ -527,4 +540,5 @@ await fs.writeFile(dirPath, patchDirectory(await fs.readFile(dirPath, "utf8"), a
 const pages = await staticPages();
 await fs.writeFile(path.join(OUT, "sitemap.xml"), sitemapXml(pages, all));
 await fs.writeFile(path.join(OUT, "llms.txt"), llmsTxt(pages, all));
-console.log(`prerender: ${all.length} supplier pages, directory patched, sitemap (${pages.length + all.length} urls), llms.txt → ${OUT}`);
+const versioned = await stampVersionLines(OUT);
+console.log(`prerender: ${all.length} supplier pages, directory patched, sitemap (${pages.length + all.length} urls), llms.txt, version line on ${versioned} pages → ${OUT}`);

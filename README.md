@@ -253,8 +253,30 @@ sheet over the chooser.
   in linear feet: the coil fed at the shop's Coil Width Price Scale band for its width
   (PVDF; SMP and unpainted steel at the SMP/PVDF ratio; copper at its Price List row across
   the coil width), fabrication on the Price List's $/LF on every metal (copper at twice it), the run charged coil + fabrication or the $200 shop /
-  $600 job-site minimum when that is more (never both), with no order charge on a panel, and `submit-order` refuses a pan width that isn't
-  the coil minus the profile's takeup. It also checks the panel form's own pieces: the
+  $600 job-site minimum when that is more (never both), and `submit-order` refuses a pan width that isn't
+  the coil minus the profile's takeup. No order carries an order charge: trim, flat sheet and
+  coil, and 3D parts are priced at their material and work alone (the Price List rows, bends,
+  processing and forming fees, paint and the premium-color factor), with no minimum. A line
+  with nothing on it (no quantity, a trim piece with no length or fewer than two points, a metal
+  order with neither sheets nor coil, flat sheets with no width or length, a 3D part with a size
+  at 0), a count of pieces, sheets or 3D parts that isn't a whole number, a size or quantity
+  below zero, and a line that still comes to $0.00 (under half a cent) are refused by the app before it sends, with the
+  reason shown under the Estimated total, and by `submit-order` (`orderLineProblem`). A 3D part
+  has its own Qty box, starting at 1. The metal form's $/Sheet and $/Linear Ft boxes come from
+  `metalPriceParts`, the same parts the price is made of, premium color included, so they add up
+  to the total. The check covers those prices at every tier, with and without a premium color,
+  and those refusals, and then runs `submit-order`'s own handler against a stand-in database
+  (`scripts/submit-order-check.mjs`; Node 22.18 or newer, which reads its TypeScript): a good
+  line saved at the server's price, the empty and $0.00 lines refused with nothing written.
+  **Deploying the no-order-charge change:** deploy `submit-order` first (its `index.ts` and both
+  `_shared` files, `--no-verify-jwt`), then merge, which deploys the page; `order-alert` prices
+  nothing and need not be redeployed. The other way round, the new page would show the lower
+  price while the old function stored, emailed and confirmed one $10 (trim), $15 (flat sheet and
+  coil) or $20 (3D part) higher. In this order, a page loaded before the merge still shows the
+  old, higher estimate until it is reloaded, but the order is saved, emailed and confirmed in
+  its toast at the new price, and a line the new function refuses (a 3D part sent with the old
+  page's hidden quantity of 0, say) comes back as a toast with the reason. The check also covers
+  the panel form's own pieces: the
   estimate, the order and the Job Vault save come from one `panelOrderFields`, a typed pan
   width keeps its coil, and the ticket, order lists, email and Reorder note read a panel as
   its total length. CI runs it before the build.
@@ -303,3 +325,35 @@ sheet over the chooser.
 - The public forms are throttled in the database: Get Listed applications stop at 3 an hour
   from one address and 20 an hour overall, leads at 10 and 60, uploads at 60 an hour, and
   sign-ups at 3 an hour per inbox and 10 per connection.
+
+## Version numbers
+
+Every section of RoofCoil has its own version in RoofCoil's release log (vMAJOR.MINOR.PATCH),
+and this repo shows its sections' numbers in one small, muted line: the shop app at the very
+bottom of the app ("New Order vX.Y.Z · Pricing & Catalog vX.Y.Z · Shop Floor & Orders vX.Y.Z",
+under "Powered by RoofCoil.com" on fortifiedmetals.com), and every roofcoil.com page in its
+footer ("Supplier Directory vX.Y.Z · Website & Free Tools vX.Y.Z"). The numbers live in one
+file, **`versions.mjs`** at the top of the repo (id, app, name and version per section, as in
+the release log). `src/VersionLine.jsx` draws the shop's line from it; each page carries an
+empty `data-rc-versions="website"` slot that the build fills from it (`scripts/site-versions.mjs`,
+run at the end of `scripts/prerender.mjs`), so no page or component types a number itself.
+
+A change bumps the section(s) it touches, by the release log's rules: **major** when the way a
+price or quantity is worked out changes, something customers use is taken away, saved work
+breaks, or everyone must relearn or do something new; **minor** when something new is added, a
+figure on a quote, order or takeoff changes for the same input, a default changes, there is a
+new check or refusal, catalog items are listed or delisted, or one tool is reworked; **patch**
+for fixes, wording, look and layout, security or software updates, speed, and anything behind
+the scenes. A minor bump resets patch to 0; a major bump resets minor and patch to 0.
+
+`node scripts/versions-check.mjs` checks the file (every version MAJOR.MINOR.PATCH, ids unique,
+the sections' names) and that both lines are built from it; after a build,
+`node scripts/versions-check.mjs dist` also checks that every built page shows the line once
+(CI runs it). The sign-up confirmation and password reset pages (`confirm.html`, `reset.html`,
+on shop.roofcoil.com) carry no line: they belong to Accounts & Records, a section this repo
+doesn't keep. On the two sign-in-only pages (`manage-listing.html`, `directory-admin.html`) the
+line waits until the page shows a view, so it never sits alone under the nav while signed out.
+A commit that only adds or moves a page's slot leaves that page's sitemap date (`lastmod`) where
+it was. Under `npm run dev` the pages' slots stay empty; the line is written by the build.
+For a build without database access, `LISTINGS_FIXTURE=<rows.json>` feeds the prerender a
+listings file instead (see the top of `scripts/prerender.mjs`).

@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Takeoff Activity — Who Did What in the Takeoff Tool | RoofCoil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<script src="/auth.js" defer></script>
+<style>
+.admwrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,34px) var(--gut) 60px}
+/* the version line waits for a view: signed out, only the sign-in box shows */
+.tkver{display:none}
+body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{display:block}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:22px;align-items:start}
+@media(max-width:960px){.cols{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid rgba(15,61,92,.1);border-radius:var(--r);padding:20px 22px;box-shadow:var(--shadow-1);margin-bottom:18px}
+.panel h2{font-family:var(--disp);font-size:17px;text-transform:uppercase;font-weight:600;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.panel h2 .cnt{font-family:var(--mono);font-size:10px;background:var(--paper);border:1px solid rgba(15,61,92,.14);border-radius:999px;padding:3px 9px;color:var(--steel)}
+.lockmsg{max-width:520px;margin:80px auto;text-align:center;color:var(--steel);font-size:15px;line-height:1.7}
+.empty{color:var(--steel);font-size:13px;line-height:1.6}
+.errline{color:#B3261E;font-size:13px}
+.lede{color:#4E6273;font-size:14.5px;max-width:74ch;margin:0 0 24px;line-height:1.6}
+#q{width:100%;font-family:var(--body);font-size:14px;padding:11px 13px;border:1px solid rgba(15,61,92,.16);border-radius:var(--r-sm);background:var(--paper);color:var(--ink-deep);box-sizing:border-box}
+#q:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,.18);outline:none}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.filters .seg{min-height:32px;padding:0 11px;font-size:12px}
+.filters .seg b{font-family:var(--mono);font-size:10px;font-weight:500;margin-left:6px;opacity:.75}
+/* a search looks through everyone, whichever chip is lit */
+.filters.idle .seg{opacity:.5}
+.people{display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 230px);min-height:200px;overflow:auto;margin:0 -8px;padding:0 8px}
+@media(max-width:960px){.people{max-height:420px}}
+.person{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:var(--r-sm);padding:9px 11px;cursor:pointer}
+.person:hover{background:var(--paper)}
+.person.sel{background:rgba(212,175,55,.16);border-color:rgba(168,134,42,.35)}
+.person:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.person .nm{font-weight:600;font-size:14px;color:var(--ink-deep);display:flex;align-items:center;gap:7px;min-width:0}
+.person .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person .sub{font-size:12.5px;color:#4E6273;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person .use{font-family:var(--mono);font-size:10.5px;color:var(--steel);letter-spacing:.02em;margin-top:3px}
+.person .use .warn{color:var(--copper)}
+.tag{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;padding:2px 7px;border-radius:999px;background:#E4DFD2;color:#6b6353;flex:none}
+.tag.staff{background:var(--ink);color:#fff}
+.tag.ok{background:var(--patina);color:#fff}
+.tag.bad{background:#F3E3D6;color:#7A4520}
+.tag.err{background:#F6DEDC;color:#8E1F18}
+.tag.desk{background:#E8E2F3;color:#4B3A75}
+.who h2{font-size:20px;margin-bottom:4px}
+.who .contact{font-size:13.5px;color:#4E6273;display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 14px}
+.who .contact a{color:var(--copper);font-weight:600;text-decoration:none}
+.who .contact a:hover{text-decoration:underline}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:620px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fact{background:var(--paper);border-radius:var(--r-sm);padding:9px 11px}
+.fact .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--steel)}
+.fact .v{font-family:var(--disp);font-size:18px;color:var(--ink-deep);margin-top:3px;line-height:1.15}
+.fact .s{font-size:11.5px;color:var(--steel);margin-top:2px}
+.devices{font-size:13px;color:#4E6273;line-height:1.7;margin:0}
+.devices b{color:var(--ink-deep);font-weight:600}
+.fine{font-size:12px;color:var(--steel);line-height:1.55;margin:10px 0 0}
+.day{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);margin:16px 0 6px;padding-bottom:4px;border-bottom:1px solid rgba(15,61,92,.08)}
+.day:first-child{margin-top:0}
+.item{display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;padding:8px 0}
+.item+.item{border-top:1px dashed rgba(15,61,92,.08)}
+.item .t{font-family:var(--mono);font-size:11px;color:var(--steel);padding-top:2px;font-variant-numeric:tabular-nums}
+.item .hd{font-size:14px;color:var(--ink-deep);display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.item .hd b{font-weight:600}
+.item .ln{font-size:12.5px;color:#4E6273;margin-top:3px;line-height:1.55;word-break:break-word}
+.item .why{font-size:12.5px;color:#7A4520;background:#FBF3EC;border-left:3px solid rgba(160,96,46,.5);padding:6px 10px;margin-top:6px;line-height:1.5;white-space:pre-line;word-break:break-word}
+.item .opts{margin:6px 0 0;padding:0;list-style:none}
+.item .opts li{font-size:12.5px;color:#4E6273;line-height:1.55}
+.item .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.item.quiet .hd{color:#4E6273;font-size:13.5px}
+.mini{font-family:var(--disp);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;padding:6px 12px;border-radius:999px;border:1.5px solid rgba(15,61,92,.25);background:#fff;color:var(--ink);cursor:pointer}
+.mini:hover{border-color:var(--gold)}
+.mini[disabled]{opacity:.55;cursor:wait}
+.more{margin-top:12px}
+</style>
+</head>
+<body data-auth-required>
+<header class="nav"><div class="nav-in">
+  <a class="brand" href="/"><b>Roof<i>Coil</i></b><span>Takeoff activity</span></a>
+  <nav class="nav-links">
+    <a href="/directory-admin.html">Directory admin</a>
+    <a href="https://takeoff.roofcoil.com/desk" target="_blank" rel="noopener">Takeoff desk ↗</a>
+    <a href="https://takeoff.roofcoil.com/usage" target="_blank" rel="noopener">Usage ↗</a>
+  </nav>
+  <span data-auth-slot></span>
+</div></header>
+
+<div id="locked" class="lockmsg" style="display:none">
+  <p class="eyebrow" style="justify-content:center">Staff only</p>
+  <p>This page shows what roofers did in the takeoff tool, so it needs a staff account. You're signed in, but this account isn't on the staff list — if it should be, ask whoever runs the Supabase project to add you.</p>
+  <a class="btn" href="/">Back to RoofCoil</a>
+</div>
+
+<div id="admin" class="admwrap" style="display:none">
+  <p class="eyebrow">Takeoff tool · takeoff.roofcoil.com</p>
+  <h1 class="disp" style="font-size:clamp(24px,3.5vw,34px);margin:0 0 6px">Takeoff activity</h1>
+  <p class="lede">Look a roofer up when they need help and see what they did: when they signed in and were last seen, every measurement report they uploaded (which reader read it, or why it was turned away), their takeoffs and saved reports, desk cases, and the PDFs they downloaded. Open their report or the file they uploaded from here.</p>
+
+  <div class="cols">
+    <div class="panel">
+      <h2>People <span class="cnt" id="p-count">…</span></h2>
+      <input id="q" type="search" placeholder="Name, email or company" autocomplete="off" aria-label="Search by name, email or company">
+      <div class="filters" id="filters" role="group" aria-label="Show">
+        <button type="button" class="seg sel" data-f="used">Used the takeoff<b id="f-used"></b></button>
+        <button type="button" class="seg" data-f="refused">Had a file turned away<b id="f-refused"></b></button>
+        <button type="button" class="seg" data-f="desk">Open desk case<b id="f-desk"></b></button>
+        <button type="button" class="seg" data-f="all">Everyone<b id="f-all"></b></button>
+      </div>
+      <div class="people" id="people"><p class="empty">Loading…</p></div>
+    </div>
+
+    <div id="detail">
+      <div class="panel who" id="who"><p class="empty">Pick someone on the left to see their takeoff activity.</p></div>
+      <div class="panel" id="tl-panel" style="display:none">
+        <h2>Activity <span class="cnt" id="tl-count">…</span></h2>
+        <div id="timeline"></div>
+        <p class="fine">Recorded from 9 December 2026: each sign-in to the takeoff tool, each report PDF downloaded with its Download button, each saved report opened from the history and each measurement loaded to run again. Before that, only the latest sign-in is known. A PDF saved from the preview's own toolbar, and visits to the takeoff pages, aren't recorded.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="admwrap tkver" style="padding-top:0;padding-bottom:40px"><p data-rc-versions="website" class="mono" style="font-size:10.5px;color:var(--steel);letter-spacing:.05em;font-variant-numeric:tabular-nums;margin:0"></p></div>
+
+<script>
+const SUPA="https://znueitseoqijhkkvdomc.supabase.co";
+const KEY="sb_publishable_R7JBgFijjjXcYJaggpx-og_Qn4iGdAB";
+const $=s=>document.querySelector(s);
+let token=null, people=[], stats=new Map(), filter="used", selected=null, loadSeq=0, shown=150;
+
+// refresh the access token before every call so a staff tab left open past
+// token expiry (~1 hour) keeps working instead of failing with JWT errors
+async function fresh(){try{const s=await window.rcAuth.getSession();if(s)token=s.access_token}catch(e){}return token}
+async function api(path,opts){
+  await fresh();
+  opts=opts||{};opts.headers=Object.assign({apikey:KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"},opts.headers||{});
+  const r=await fetch(SUPA+path,opts);
+  if(r.status===401)throw new Error("Your sign-in expired — reload this page and sign in again.");
+  if(!r.ok)throw new Error((await r.text()).slice(0,300)||("HTTP "+r.status));
+  const t=await r.text();return t?JSON.parse(t):null;
+}
+// every row of a table, a thousand at a time (the API's page size)
+async function all(path){
+  const out=[];
+  for(let from=0;;from+=1000){
+    const rows=await api(path,{headers:{"Range-Unit":"items",Range:from+"-"+(from+999)}});
+    out.push(...(rows||[]));
+    if(!rows||rows.length<1000)return out;
+  }
+}
+
+/* ── words and numbers ─────────────────────────────────────────────────── */
+// Everything a roofer typed or uploaded (names, file names, job names, refusal words) goes on
+// the page as text nodes, never as HTML.
+function el(tag,cls,...kids){const n=document.createElement(tag);if(cls)n.className=cls;for(const k of kids){if(k==null||k===false||k==="")continue;n.append(k instanceof Node?k:String(k))}return n}
+const num=v=>v==null||v===""||isNaN(+v)?null:+v;
+const commas=v=>Math.round(v).toLocaleString("en-US");
+const plural=(n,one,many)=>n+" "+(n===1?one:(many||one+"s"));
+const sameYear=d=>d.getFullYear()===new Date().getFullYear();
+const dayKey=iso=>{const d=new Date(iso);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()};
+function dayWords(iso){
+  const d=new Date(iso),t=new Date();
+  if(dayKey(iso)===dayKey(t.toISOString()))return "Today";
+  const y=new Date(t);y.setDate(t.getDate()-1);
+  if(dayKey(iso)===dayKey(y.toISOString()))return "Yesterday";
+  return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:sameYear(d)?undefined:"numeric"});
+}
+const dateWords=iso=>{if(!iso)return "—";const d=new Date(iso);return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:sameYear(d)?undefined:"numeric"})};
+const timeWords=iso=>new Date(iso).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+const whenWords=iso=>iso?dateWords(iso)+", "+timeWords(iso):"—";
+function ago(iso){
+  if(!iso)return "never";
+  const s=(Date.now()-new Date(iso).getTime())/1000;
+  if(s<90)return "just now";
+  const m=s/60;if(m<60)return Math.round(m)+" min ago";
+  const h=m/60;if(h<24)return Math.round(h)+" h ago";
+  const d=Math.round(h/24);if(d<14)return d===1?"yesterday":d+" days ago";
+  if(d<60)return Math.round(d/7)+" weeks ago";
+  return dateWords(iso);
+}
+const latest=(...xs)=>xs.filter(Boolean).sort().pop()||null;
+
+// a device as people say it ("Safari on iPhone"), from the browser's user agent
+function deviceOf(ua){
+  if(!ua)return "an unknown device";
+  const os=/iPhone/.test(ua)?"iPhone":/iPad/.test(ua)?"iPad":/Android/.test(ua)?"Android":/Windows/.test(ua)?"Windows":/CrOS/.test(ua)?"Chromebook":/Macintosh|Mac OS X/.test(ua)?"Mac":/Linux/.test(ua)?"Linux":"";
+  const br=/Edg(A|iOS)?\//.test(ua)?"Edge":/SamsungBrowser/.test(ua)?"Samsung Internet":/OPR\//.test(ua)?"Opera":/Firefox\/|FxiOS/.test(ua)?"Firefox":/CriOS|Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"";
+  if(br&&os)return br+" on "+os;
+  if(br||os)return br||os;
+  return ua.length>48?ua.slice(0,48)+"…":ua;
+}
+
+// The takeoff tool's names for its readers (takeoff-web/lib/parser-labels.ts) — keep in step by hand.
+const READERS={eagleview:"EagleView","eagleview-xml":"EagleView XML","eagleview-dxf":"EagleView DXF",hover:"HOVER XML","hover-pdf":"HOVER",applicad:"AppliCad XML",roofr:"Roofr",instantroofer:"Instant Roofer",rooforders:"rooforders",iroofing:"iRoofing",sketchmyroof:"SketchMyRoof",firstmate:"FirstMate",nearmap:"Nearmap",ridgetop:"Ridgetop","plan-trace":"Plan tracer",walls:"Wall takeoff","roofing-specs":"Spec book",ai:"AI reader"};
+const readerName=p=>READERS[p]||p;
+function fileKind(t){
+  if(!t)return null;
+  if(t==="other")return "a file no reader knew";
+  if(t==="roof-plan")return "roof plans";
+  if(t==="spec-book")return "a spec book";
+  if(t==="walls")return null;
+  const m=/^(.+)-(pdf|xml|dxf)$/.exec(t);
+  return m?(READERS[m[1]]||m[1])+" "+m[2].toUpperCase():t;
+}
+
+/* ── boot: require a staff account ─────────────────────────────────────── */
+document.addEventListener("rc:auth",async e=>{
+  const s=e.detail&&e.detail.session;if(!s)return; // auth.js shows its blocking sign-in modal
+  token=s.access_token;
+  let staff=[];
+  try{staff=await api("/rest/v1/staff?select=id&id=eq."+s.user.id)}catch(x){}
+  if(!staff.length){$("#locked").style.display="block";return}
+  $("#admin").style.display="block";
+  loadPeople();
+});
+
+/* ── the people list ───────────────────────────────────────────────────── */
+async function loadPeople(){
+  const box=$("#people");
+  try{
+    const [ps,runs,cases,events]=await Promise.all([
+      api("/rest/v1/rpc/takeoff_activity_people",{method:"POST",body:"{}"}),
+      all("/rest/v1/takeoff_runs?select=user_id,outcome,created_at&order=created_at.desc"),
+      api("/rest/v1/takeoff_cases?select=user_id&ended_at=is.null"),
+      all("/rest/v1/takeoff_events?select=user_id,created_at&order=created_at.desc")
+    ]);
+    people=ps||[];
+    stats=new Map();
+    const st=id=>{let x=stats.get(id);if(!x){x={runs:0,ok:0,away:0,last:null,events:0,desk:0};stats.set(id,x)}return x};
+    for(const r of runs){const x=st(r.user_id);x.runs++;if(r.outcome==="ok")x.ok++;else x.away++;x.last=latest(x.last,r.created_at)}
+    for(const c of cases||[])st(c.user_id).desk++;
+    for(const ev of events){const x=st(ev.user_id);x.events++;x.last=latest(x.last,ev.created_at)}
+    for(const p of people){
+      const x=st(p.user_id);
+      p._s=x;
+      p._active=latest(p.last_seen_at,x.last);
+      p._hay=[p.name,p.email,p.company,p.phone].filter(Boolean).join(" ").toLowerCase();
+    }
+    people.sort((a,b)=>(b._active||"").localeCompare(a._active||""));
+  }catch(x){box.textContent="";box.append(el("p","errline","Could not load people: "+x.message));return}
+  const n=f=>people.filter(p=>passes(p,f)).length;
+  $("#f-used").textContent=n("used");$("#f-refused").textContent=n("refused");$("#f-desk").textContent=n("desk");$("#f-all").textContent=people.length;
+  drawPeople();
+}
+function passes(p,f){
+  const x=p._s;
+  if(f==="used")return x.runs>0||x.events>0;
+  if(f==="refused")return x.away>0;
+  if(f==="desk")return x.desk>0;
+  return true;
+}
+function drawPeople(){
+  const box=$("#people");box.textContent="";
+  const words=$("#q").value.toLowerCase().split(/\s+/).filter(Boolean);
+  // a search looks through everyone; the chips narrow the list only while the box is empty
+  const list=people.filter(p=>words.length?words.every(w=>p._hay.includes(w)):passes(p,filter));
+  $("#filters").classList.toggle("idle",words.length>0);
+  $("#p-count").textContent=list.length;
+  if(!list.length){box.append(el("p","empty",words.length?"No one matches that.":"No one here yet."));return}
+  for(const p of list){
+    const x=p._s;
+    const b=el("button","person"+(selected===p.user_id?" sel":""));b.type="button";
+    const nm=el("div","nm",el("span",null,p.name||p.email));
+    if(p.staff)nm.append(el("span","tag staff","Staff"));
+    b.append(nm);
+    b.append(el("div","sub",[p.company,p.name?p.email:null].filter(Boolean).join(" · ")||"—"));
+    const use=el("div","use");
+    if(x.runs){
+      use.append(plural(x.runs,"upload")+" · "+plural(x.ok,"takeoff"));
+      if(x.away)use.append(" · ",el("span","warn",x.away+" turned away"));
+      if(x.desk)use.append(" · ",el("span","warn",plural(x.desk,"open desk case")));
+    }else use.append(x.events?"Signed in, no uploads yet":"No takeoffs · signed up "+dateWords(p.signed_up_at));
+    use.append(" · seen "+ago(p._active));
+    b.append(use);
+    b.onclick=()=>pick(p.user_id);
+    box.append(b);
+  }
+}
+$("#q").addEventListener("input",drawPeople);
+document.querySelectorAll("#filters .seg").forEach(b=>b.onclick=()=>{
+  filter=b.dataset.f;
+  document.querySelectorAll("#filters .seg").forEach(x=>x.classList.toggle("sel",x===b));
+  if($("#q").value){$("#q").value=""}
+  drawPeople();
+});
+
+/* ── one person ────────────────────────────────────────────────────────── */
+// The person picked lives only in this page's memory: nothing about them goes into its address.
+async function pick(id){
+  selected=id;shown=150;
+  drawPeople();
+  const p=people.find(x=>x.user_id===id);if(!p)return;
+  drawWho(p);
+  const seq=++loadSeq;
+  const tl=$("#timeline");tl.textContent="";tl.append(el("p","empty","Loading…"));
+  $("#tl-panel").style.display="block";$("#tl-count").textContent="…";
+  if(window.matchMedia("(max-width:960px)").matches)$("#who").scrollIntoView({behavior:"smooth",block:"start"});
+  const q="user_id=eq."+encodeURIComponent(id);
+  try{
+    const [runs,reports,projects,cases,events]=await Promise.all([
+      all("/rest/v1/takeoff_runs?select=id,created_at,file_name,file_type,parser,outcome,error,checks_passed,checks_total,address,system,coverage_in,coil_width_in,roof_area_sqft,wall_area_sqft,panel_count,duration_ms,upload_path,alert,case_id,project_id&"+q+"&order=created_at.desc"),
+      all("/rest/v1/takeoff_reports?select=id,created_at,run_id,option_index,option_count,address,job_name,job_number,customer,file_name,system,coverage_in,coil_width_in,roof_area_sqft,wall_area_sqft,panel_count,verified,pdf_path,source_path,project_id&"+q+"&order=created_at.desc"),
+      all("/rest/v1/takeoff_projects?select=id,created_at,name,state,buildings,verified,pdf_path&"+q+"&order=created_at.desc"),
+      all("/rest/v1/takeoff_cases?select=id,created_at,state,uploads,ended_at,end_reason,events,first_run_id&"+q+"&order=created_at.desc"),
+      all("/rest/v1/takeoff_events?select=id,created_at,kind,run_id,report_id,project_id,detail,device&"+q+"&order=created_at.desc")
+    ]);
+    if(seq!==loadSeq)return;
+    drawTimeline(p,{runs,reports,projects,cases,events});
+  }catch(x){
+    if(seq!==loadSeq)return;
+    tl.textContent="";tl.append(el("p","errline","Could not load their activity: "+x.message));
+  }
+}
+
+function fact(k,v,s,title){const f=el("div","fact",el("div","k",k),el("div","v",v),s?el("div","s",s):null);if(title)f.title=title;return f}
+function drawWho(p){
+  const box=$("#who");box.textContent="";
+  const h=el("h2",null,p.name||p.email);
+  if(p.staff)h.append(el("span","tag staff","Staff"));
+  box.append(h);
+  const c=el("div","contact");
+  if(p.company)c.append(el("span",null,p.company));
+  const m=el("a",null,p.email);m.href="mailto:"+p.email;c.append(m);
+  if(p.phone){const t=el("a",null,p.phone);t.href="tel:"+p.phone.replace(/[^\d+]/g,"");c.append(t)}
+  box.append(c);
+  const x=p._s;
+  box.append(el("div","facts",
+    fact("Last seen",ago(p._active),"any RoofCoil tool",whenWords(p._active)),
+    fact("Last sign-in",p.last_sign_in_at?dateWords(p.last_sign_in_at):"never",p.last_sign_in_at?timeWords(p.last_sign_in_at):null,whenWords(p.last_sign_in_at)),
+    fact("Takeoffs",x.ok+" of "+x.runs,plural(x.runs,"upload")+(x.away?", "+x.away+" turned away":"")),
+    fact("Signed up",dateWords(p.signed_up_at),p.confirmed_at?"email confirmed":"email not confirmed",whenWords(p.signed_up_at))
+  ));
+  const devs=Array.isArray(p.devices)?p.devices:[];
+  const d=el("p","devices");
+  if(!devs.length)d.append("Not signed in on any device right now.");
+  else{
+    d.append(el("b",null,"Still signed in on "+plural(devs.length,"device")+": "));
+    devs.slice(0,5).forEach((v,i)=>{d.append((i?"; ":"")+deviceOf(v.user_agent)+" (signed in "+dateWords(v.signed_in_at)+", active "+ago(v.last_active_at)+")")});
+    if(devs.length>5)d.append("; and "+(devs.length-5)+" more");
+    d.append(".");
+  }
+  box.append(d);
+  box.append(el("p","fine","Last seen and sign-ins count every RoofCoil tool: the shop, roofcoil.com and the takeoff tool share one login."));
+}
+
+/* ── files: opened with the staff session, never through a link ────────── */
+async function openFile(btn,bucket,path,name){
+  const pdf=/\.pdf$/i.test(path);
+  // a tab opened before the download keeps the browser's popup blocker happy
+  const w=pdf?window.open("","_blank"):null;
+  btn.disabled=true;const was=btn.textContent;btn.textContent="Opening…";
+  try{
+    await fresh();
+    const r=await fetch(SUPA+"/storage/v1/object/authenticated/"+bucket+"/"+path.split("/").map(encodeURIComponent).join("/"),{headers:{apikey:KEY,Authorization:"Bearer "+token}});
+    if(!r.ok)throw new Error(r.status===400||r.status===404?"That file is no longer kept.":"Could not open that file (HTTP "+r.status+").");
+    const url=URL.createObjectURL(await r.blob());
+    if(w&&!w.closed)w.location.href=url;
+    else{const a=document.createElement("a");a.href=url;a.download=name||path.split("/").pop();document.body.append(a);a.click();a.remove()}
+    setTimeout(()=>URL.revokeObjectURL(url),120000);
+  }catch(x){if(w)w.close();alert(x.message)}
+  finally{btn.disabled=false;btn.textContent=was}
+}
+function fileBtn(label,bucket,path,name){const b=el("button","mini",label);b.type="button";b.onclick=()=>openFile(b,bucket,path,name);return b}
+const sourceBucketOf=path=>path.split("/")[2]==="source"?"takeoff-reports":"takeoff-uploads";
+
+/* ── the timeline ──────────────────────────────────────────────────────── */
+function item(at,head,lines,cls){
+  const body=el("div",null,head);
+  for(const l of lines)if(l)body.append(l);
+  const n=el("div","item"+(cls?" "+cls:""),el("div","t",timeWords(at)),body);
+  return {at,node:n};
+}
+function hd(...parts){return el("div","hd",...parts)}
+function ln(...parts){const l=el("div","ln");parts.filter(x=>x!=null&&x!=="").forEach((x,i)=>{if(i)l.append(" · ");l.append(x instanceof Node?x:String(x))});return l.childNodes.length?l:null}
+
+function optionWords(r){
+  const sys=[r.system,num(r.coverage_in)!=null?num(r.coverage_in)+"″ coverage":null].filter(Boolean).join(" ");
+  const area=num(r.wall_area_sqft)!=null&&num(r.roof_area_sqft)==null?commas(num(r.wall_area_sqft))+" sqft of wall":num(r.roof_area_sqft)!=null?commas(num(r.roof_area_sqft))+" sqft":null;
+  return [sys||null,area,num(r.panel_count)!=null?plural(num(r.panel_count),"panel"):null].filter(Boolean).join(" · ");
+}
+function jobOf(rs,run){
+  const r=rs&&rs[0];
+  const job=r&&(r.job_name||r.address)||run&&run.address;
+  const extra=r&&[r.job_number?"#"+r.job_number:null,r.customer?"for "+r.customer:null,r.job_name&&r.address&&r.address!==r.job_name?r.address:null].filter(Boolean).join(" · ");
+  return {job:job||null,extra:extra||null};
+}
+
+function runItem(run,rs,casesById){
+  const ok=run.outcome==="ok";
+  const walls=run.parser==="walls";
+  const tag=ok?el("span","tag ok",walls?"Wall takeoff":run.parser==="roofing-specs"?"Spec book":"Takeoff")
+    :run.outcome==="unsupported"?el("span","tag bad","Not read")
+    :run.outcome==="rejected"?el("span","tag bad","Turned away")
+    :el("span","tag err",run.outcome==="error"?"Failed":run.outcome||"Unknown");
+  const {job,extra}=jobOf(rs,run);
+  const head=hd(tag,el("b",null,job||run.file_name||"(no file name)"));
+  if(rs.some(r=>r.verified===false))head.append(el("span","tag bad","Double-check"));
+  const kind=fileKind(run.file_type);
+  const lines=[ln(extra),ln(job&&run.file_name?run.file_name:null,kind)];
+  // which reader read it, or why it was turned away, in the reader's own words
+  if(ok)lines.push(ln(run.parser&&run.parser!=="none"&&!walls?"Read by the "+readerName(run.parser)+" reader":null,
+    num(run.checks_total)?run.checks_passed+"/"+run.checks_total+" checks passed":null,
+    num(run.duration_ms)!=null?"took "+Math.max(1,Math.round(run.duration_ms/1000))+" s":null));
+  else{
+    lines.push(ln(run.parser&&run.parser!=="none"?"The "+readerName(run.parser)+" reader tried it":"No reader for this file",num(run.duration_ms)!=null?"took "+Math.max(1,Math.round(run.duration_ms/1000))+" s":null));
+    if(run.error)lines.push(el("div","why",run.error));
+  }
+  if(rs.length){
+    const ul=el("ul","opts");
+    rs.slice().sort((a,b)=>(a.option_index||0)-(b.option_index||0)).forEach(r=>ul.append(el("li",null,(rs.length>1?"Option "+((r.option_index||0)+1)+" of "+rs.length+": ":"")+(optionWords(r)||"saved"))));
+    lines.push(ul);
+  }else if(ok){
+    const w=optionWords(run);if(w)lines.push(ln(w));
+    lines.push(ln("No saved report (not kept, or they deleted it)"));
+  }
+  const desk=[];
+  if(run.alert&&run.alert.at)desk.push("desk alerted "+timeWords(run.alert.at));
+  const c=run.case_id&&casesById.get(run.case_id);
+  if(c)desk.push("desk case "+(c.ended_at?(c.end_reason||c.state||"closed"):"open"));
+  else if(run.case_id)desk.push("desk case");
+  if(desk.length){const l=el("div","ln");l.append(el("span","tag desk","Desk")," "+desk.join(" · "));lines.push(l)}
+  const acts=el("div","acts");
+  rs.slice().sort((a,b)=>(a.option_index||0)-(b.option_index||0)).forEach(r=>{if(r.pdf_path)acts.append(fileBtn(rs.length>1?"Report PDF "+((r.option_index||0)+1):"Report PDF","takeoff-reports",r.pdf_path))});
+  const src=run.upload_path?{b:"takeoff-uploads",p:run.upload_path}:(rs.find(r=>r.source_path)?{b:sourceBucketOf(rs.find(r=>r.source_path).source_path),p:rs.find(r=>r.source_path).source_path}:null);
+  if(src)acts.append(fileBtn("Their file",src.b,src.p,run.file_name));
+  if(acts.childNodes.length)lines.push(acts);
+  return item(run.created_at,head,lines);
+}
+
+function projectItem(pr){
+  const n=Array.isArray(pr.buildings)?pr.buildings.length:0;
+  const head=hd(el("span","tag ok","Project"),el("b",null,pr.name||"Project takeoff"));
+  if(pr.verified===false)head.append(el("span","tag bad","Double-check"));
+  const lines=[ln(n?plural(n,"building"):null,pr.state?"state: "+pr.state:null)];
+  if(pr.pdf_path){const a=el("div","acts");a.append(fileBtn("Master report PDF","takeoff-reports",pr.pdf_path));lines.push(a)}
+  return item(pr.created_at,head,lines);
+}
+
+function caseItem(c){
+  const head=hd(el("span","tag desk","Desk case"),el("b",null,c.ended_at?"Ended"+(c.end_reason?": "+c.end_reason:""):"Open"));
+  const lines=[ln(num(c.uploads)!=null?plural(num(c.uploads),"upload"):null,c.state?"state: "+c.state:null,c.ended_at?"ended "+whenWords(c.ended_at):null)];
+  const evs=Array.isArray(c.events)?c.events.filter(e=>e&&e.what):[];
+  if(evs.length){
+    const ul=el("ul","opts");
+    evs.slice(-8).forEach(e=>ul.append(el("li",null,(e.at?whenWords(e.at)+" — ":"")+e.what)));
+    lines.push(ul);
+  }
+  return item(c.created_at,head,lines);
+}
+
+function eventItem(ev,reportsById,runsById){
+  const r=ev.report_id&&reportsById.get(ev.report_id);
+  const run=ev.run_id&&runsById.get(ev.run_id);
+  const {job}=jobOf(r?[r]:null,run);
+  const what={signed_in:"Signed in to the takeoff tool",pdf_downloaded:"Downloaded a report PDF",report_opened:ev.project_id?"Opened a project from their history":"Opened a saved report from their history",ran_again:"Loaded a saved measurement to run again"}[ev.kind]||ev.kind;
+  const lines=[];
+  if(ev.kind==="signed_in")lines.push(ln("on "+deviceOf(ev.device)));
+  else lines.push(ln(job,ev.detail&&ev.detail!==job?ev.detail:null));
+  return item(ev.created_at,hd(el("b",null,what)),lines,"quiet");
+}
+
+function drawTimeline(p,d){
+  const reportsByRun=new Map(),reportsById=new Map(),runsById=new Map(),casesById=new Map();
+  for(const r of d.reports){reportsById.set(r.id,r);if(r.run_id){if(!reportsByRun.has(r.run_id))reportsByRun.set(r.run_id,[]);reportsByRun.get(r.run_id).push(r)}}
+  for(const r of d.runs)runsById.set(r.id,r);
+  for(const c of d.cases)casesById.set(c.id,c);
+  const items=[];
+  for(const r of d.runs)items.push(runItem(r,reportsByRun.get(r.id)||[],casesById));
+  for(const pr of d.projects)items.push(projectItem(pr));
+  for(const c of d.cases)items.push(caseItem(c));
+  for(const ev of d.events)items.push(eventItem(ev,reportsById,runsById));
+  // the account's own moments; a sign-in the takeoff tool already noted isn't shown twice
+  const noted=d.events.filter(e=>e.kind==="signed_in").map(e=>new Date(e.created_at).getTime());
+  const near=iso=>noted.some(t=>Math.abs(t-new Date(iso).getTime())<3*60*1000);
+  // (a device still signed in started with a sign-in: the latest one, or an earlier one)
+  const devs=Array.isArray(p.devices)?p.devices:[];
+  const close=(a,b)=>Math.abs(new Date(a)-new Date(b))<3*60*1000;
+  if(p.last_sign_in_at&&!near(p.last_sign_in_at)){
+    const v=devs.find(v=>v.signed_in_at&&close(v.signed_in_at,p.last_sign_in_at));
+    items.push(item(p.last_sign_in_at,hd(el("b",null,"Signed in")),[ln(v?"on "+deviceOf(v.user_agent):null,"latest sign-in on any RoofCoil tool",v?"still signed in":null)],"quiet"));
+  }
+  for(const v of devs)if(v.signed_in_at&&!near(v.signed_in_at)&&!(p.last_sign_in_at&&close(v.signed_in_at,p.last_sign_in_at)))
+    items.push(item(v.signed_in_at,hd(el("b",null,"Signed in")),[ln("on "+deviceOf(v.user_agent),"still signed in, active "+ago(v.last_active_at))],"quiet"));
+  if(p.confirmed_at&&Math.abs(new Date(p.confirmed_at)-new Date(p.signed_up_at))>60*1000)items.push(item(p.confirmed_at,hd(el("b",null,"Confirmed their email")),[],"quiet"));
+  items.push(item(p.signed_up_at,hd(el("b",null,"Signed up")),[ln(p.confirmed_at?null:"email never confirmed")],"quiet"));
+  items.sort((a,b)=>new Date(b.at)-new Date(a.at));
+  const tl=$("#timeline");tl.textContent="";
+  $("#tl-count").textContent=items.length;
+  let day=null;
+  for(const it of items.slice(0,shown)){
+    const k=dayKey(it.at);
+    if(k!==day){day=k;tl.append(el("div","day",dayWords(it.at)))}
+    tl.append(it.node);
+  }
+  if(items.length>shown){
+    const b=el("button","mini more","Show older ("+(items.length-shown)+" more)");b.type="button";
+    b.onclick=()=>{shown+=150;drawTimeline(p,d)};
+    tl.append(b);
+  }
+}
+</script>
+</body>
+</html>
