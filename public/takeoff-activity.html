@@ -23,8 +23,8 @@ body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{displa
 .empty{color:var(--steel);font-size:13px;line-height:1.6}
 .errline{color:#B3261E;font-size:13px}
 .lede{color:#4E6273;font-size:14.5px;max-width:74ch;margin:0 0 24px;line-height:1.6}
-/* the page's head: the words on the left, the pass-rate card in the space to their right. The lede keeps the width
-   it needs for its 4 lines (572px) and the card takes the rest, so with "How it's counted" closed the card is no
+/* the page's head: the words on the left, the pass-rate card in the space to their right. The lede keeps 572px
+   (5 lines of it at that width) and the card takes the rest, so with "How it's counted" closed the card is no
    taller than the words and the panels start where they would without it */
 .top{display:grid;grid-template-columns:minmax(572px,1fr) minmax(0,480px);gap:0 18px;align-items:start}
 .rate{position:relative;padding:12px 14px 11px;margin-bottom:12px}
@@ -151,7 +151,7 @@ a.mini{display:inline-flex;align-items:center;line-height:normal;text-decoration
     <div>
       <p class="eyebrow">Takeoff tool · takeoff.roofcoil.com</p>
       <h1 class="disp" style="font-size:clamp(24px,3.5vw,34px);margin:0 0 6px">Takeoff activity</h1>
-      <p class="lede">Look a roofer up when they need help and see what they did: when they signed in and were last seen, every measurement report they uploaded (which reader read it, or why it was turned away), their takeoffs and saved reports, desk cases, and the PDFs they downloaded. Open their report or the file they uploaded from here.</p>
+      <p class="lede">Look a roofer up when they need help and see what they did: when they signed in and were last seen, every measurement report they uploaded (which reader read it, or why it was turned away), their takeoffs and saved reports, desk cases, and the PDFs they downloaded. Open any upload in the takeoff tool, with what happened and what to do, or download the file they uploaded.</p>
     </div>
     <section class="panel rate" id="rate" aria-labelledby="rate-h">
       <h2 id="rate-h">Pass rate</h2>
@@ -545,8 +545,10 @@ function drawWho(p){
 // blob: address would be saved from there under the blob's random id. Otherwise a PDF opens in a tab (report PDFs).
 async function openFile(btn,bucket,path,name,save){
   const tab=!save&&/\.pdf$/i.test(path);
-  // a tab opened before the download keeps the browser's popup blocker happy (none for a download)
+  // a tab opened before the download keeps the browser's popup blocker happy (none for a download); cut off from this
+  // page before it goes anywhere (noopener), so a link in a roofer's PDF can't send this page somewhere else
   const w=tab?window.open("","_blank"):null;
+  if(w)w.opener=null;
   btn.disabled=true;const was=btn.textContent;btn.textContent="Opening…";
   try{
     await fresh();
@@ -650,13 +652,15 @@ function runItem(run,rs,casesById){
   const acts=el("div","acts");
   rs.slice().sort((a,b)=>(a.option_index||0)-(b.option_index||0)).forEach(r=>{if(r.pdf_path)acts.append(fileBtn(rs.length>1?"Report PDF "+((r.option_index||0)+1):"Report PDF","takeoff-reports",r.pdf_path))});
   const src=run.upload_path?{b:"takeoff-uploads",p:run.upload_path}:(rs.find(r=>r.source_path)?{b:sourceBucketOf(rs.find(r=>r.source_path).source_path),p:rs.find(r=>r.source_path).source_path}:null);
-  // the saved takeoff on screen, as the roofer saw it (the takeoff tool opens it for staff only)
-  if(rs.length){
-    const a=el("a","mini","Live report ↗");
-    a.href="https://takeoff.roofcoil.com/?report="+encodeURIComponent(run.id);a.target="_blank";a.rel="noopener";
-    a.title="Open this saved takeoff on screen in the takeoff tool (staff only)";
-    acts.append(a);
-  }
+  // every run opens in the takeoff tool (for staff only: it loads nothing for anyone else), whatever came of it: a run
+  // with saved rows shows its saved takeoff on screen, as the roofer saw it; any other run loads the roofer's file into
+  // the form (when a copy was kept) with what happened and what to do. Opening it leaves their run, desk case and files
+  // as they are.
+  const live=rs.length>0;
+  const a=el("a","mini",live?"Live report ↗":"Open in takeoff ↗");
+  a.href="https://takeoff.roofcoil.com/?report="+encodeURIComponent(run.id);a.target="_blank";a.rel="noopener";
+  a.title=live?"Open this saved takeoff on screen in the takeoff tool (staff only)":"Open this upload in the takeoff tool: what happened and what to do (staff only)";
+  acts.append(a);
   // always downloaded, under the roofer's own file name (or the stored file's)
   if(src)acts.append(fileBtn("Measurement File",src.b,src.p,run.file_name||src.p.split("/").pop(),true));
   if(acts.childNodes.length)lines.push(acts);
