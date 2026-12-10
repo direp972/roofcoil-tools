@@ -23,6 +23,49 @@ body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{displa
 .empty{color:var(--steel);font-size:13px;line-height:1.6}
 .errline{color:#B3261E;font-size:13px}
 .lede{color:#4E6273;font-size:14.5px;max-width:74ch;margin:0 0 24px;line-height:1.6}
+/* the page's head: the words on the left, the pass-rate card in the space to their right. The lede keeps the width
+   it needs for its 4 lines (572px) and the card takes the rest, so with "How it's counted" closed the card is no
+   taller than the words and the panels start where they would without it */
+.top{display:grid;grid-template-columns:minmax(572px,1fr) minmax(0,480px);gap:0 18px;align-items:start}
+.rate{position:relative;padding:12px 14px 11px;margin-bottom:12px}
+.rate h2{margin-bottom:6px;line-height:1.2}
+.rate .wins{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.rate .wins>p{grid-column:1/-1;margin:0}
+.rate .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--steel);line-height:1.4}
+/* each window: the figure, and beside it how many passed and the rest */
+.rate .fig{display:grid;grid-template-columns:74px minmax(0,1fr);column-gap:10px;align-items:center}
+.rate .big{font-family:var(--disp);font-size:28px;font-weight:600;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.rate .big.all{color:var(--patina)}
+.rate .of{font-size:12px;color:#4E6273;line-height:1.4}
+.rate .brk{font-size:10.5px;color:#4E6273;line-height:1.35;margin-top:1px}
+.rate .brk span{white-space:nowrap}
+.rate>.fine{font-size:10px;line-height:1.45;margin-top:7px}
+/* the full definitions wait behind "How it's counted", its toggle in the heading's row */
+.rate .how{font-size:11.5px;color:#4E6273;line-height:1.55}
+.rate .how summary{position:absolute;top:12px;right:14px;padding:2px 0;list-style:none;cursor:pointer;font-family:var(--mono);font-size:10px;letter-spacing:.04em;line-height:1.4;color:var(--ink)}
+.rate .how summary::-webkit-details-marker{display:none}
+.rate .how summary::before{content:"\25B8\00A0"}
+.rate .how[open] summary::before{content:"\25BE\00A0"}
+.rate .how summary:hover{color:var(--copper)}
+.rate .how summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+.rate .how[open]{margin-top:8px;padding-top:8px;border-top:1px solid rgba(15,61,92,.1)}
+.rate .how p{margin:0}
+.rate .how ul{margin:4px 0 0;padding-left:16px}
+.rate .how b{color:var(--ink-deep);font-weight:600}
+@media(pointer:coarse){.rate .how summary{top:6px;padding:8px 0}}
+/* beside the words (≥961px) the card never grows a line, whatever the counts or the room a scrollbar leaves: each line
+   is cut short (its words in a title). Where the card itself is too narrow for the one fine line (390px inside), that
+   line waits in "How it's counted" and the breakdown may take two lines instead */
+.rate{container-type:inline-size}
+@media(min-width:961px){
+  .rate .of,.rate .brk,.rate>.fine{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @container (max-width:389px){
+    .rate>.fine{display:none}
+    .rate .brk{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  }
+}
+@media(max-width:960px){.top{grid-template-columns:minmax(0,1fr)}.rate{margin-bottom:18px}.rate>.fine{font-size:11px}}
+@media(min-width:600px) and (max-width:960px){.rate .wins{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}}
 #q{width:100%;font-family:var(--body);font-size:14px;padding:11px 13px;border:1px solid rgba(15,61,92,.16);border-radius:var(--r-sm);background:var(--paper);color:var(--ink-deep);box-sizing:border-box}
 #q:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,.18);outline:none}
 .filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
@@ -47,6 +90,8 @@ body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{displa
 .tag.bad{background:#F3E3D6;color:#7A4520}
 .tag.err{background:#F6DEDC;color:#8E1F18}
 .tag.desk{background:#E8E2F3;color:#4B3A75}
+/* read and sent with a check that didn't pass, or held for the desk: amber, not the passed green */
+.tag.look{background:#FBEFD5;color:#7A5A12}
 .who h2{font-size:20px;margin-bottom:4px}
 .who .contact{font-size:13.5px;color:#4E6273;display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 14px}
 .who .contact a{color:var(--copper);font-weight:600;text-decoration:none}
@@ -73,7 +118,12 @@ body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{displa
 .item .opts li{font-size:12.5px;color:#4E6273;line-height:1.55}
 .item .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .item.quiet .hd{color:#4E6273;font-size:13.5px}
+.item .ln.held,.item .ln.unsent{color:#7A5A12}
+/* the chips over one person's activity */
+#tl-filters{margin:-4px 0 12px}
+#tl-filters .seg[hidden]{display:none}
 .mini{font-family:var(--disp);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;padding:6px 12px;border-radius:999px;border:1.5px solid rgba(15,61,92,.25);background:#fff;color:var(--ink);cursor:pointer}
+a.mini{display:inline-flex;align-items:center;line-height:normal;text-decoration:none}
 .mini:hover{border-color:var(--gold)}
 .mini[disabled]{opacity:.55;cursor:wait}
 .more{margin-top:12px}
@@ -97,9 +147,33 @@ body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{displa
 </div>
 
 <div id="admin" class="admwrap" style="display:none">
-  <p class="eyebrow">Takeoff tool · takeoff.roofcoil.com</p>
-  <h1 class="disp" style="font-size:clamp(24px,3.5vw,34px);margin:0 0 6px">Takeoff activity</h1>
-  <p class="lede">Look a roofer up when they need help and see what they did: when they signed in and were last seen, every measurement report they uploaded (which reader read it, or why it was turned away), their takeoffs and saved reports, desk cases, and the PDFs they downloaded. Open their report or the file they uploaded from here.</p>
+  <div class="top">
+    <div>
+      <p class="eyebrow">Takeoff tool · takeoff.roofcoil.com</p>
+      <h1 class="disp" style="font-size:clamp(24px,3.5vw,34px);margin:0 0 6px">Takeoff activity</h1>
+      <p class="lede">Look a roofer up when they need help and see what they did: when they signed in and were last seen, every measurement report they uploaded (which reader read it, or why it was turned away), their takeoffs and saved reports, desk cases, and the PDFs they downloaded. Open their report or the file they uploaded from here.</p>
+    </div>
+    <section class="panel rate" id="rate" aria-labelledby="rate-h">
+      <h2 id="rate-h">Pass rate</h2>
+      <div class="wins" id="rate-wins">
+        <div class="win"><div class="k">Last 7 days</div><div class="fig"><div class="big">…</div><div class="txt"><div class="of">…</div></div></div></div>
+        <div class="win"><div class="k">Last 28 days</div><div class="fig"><div class="big">…</div><div class="txt"><div class="of">…</div></div></div></div>
+      </div>
+      <p class="fine">Roofers' measurement reports; staff, walls and spec books left out. Target 100%.</p>
+      <details class="how">
+        <summary>How it's counted</summary>
+        <p>Measurement reports roofers uploaded, counted back from now. Uploads by staff, wall takeoffs (typed in, nothing uploaded) and spec books are left out. Pass rate = passed ÷ all of them; the target is 100%.</p>
+        <ul>
+          <li><b>Passed</b>: read and sent to the roofer. Every check passed, or, for a reader with no checks by design (EagleView XML), nothing else held it.</li>
+          <li><b>Need a look</b>: read and sent with a check that didn't pass (the roofer was asked to double-check it), or read with checks but not sent (the roofer was asked to upload it again, or for another file).</li>
+          <li><b>Held</b>: read, but held from the roofer (review items, faces or trim left out). The roofer was told we're finishing it; the desk sends it.</li>
+          <li><b>No checks</b>: read with no checks recorded, and not known to have been sent (older uploads, roof plans, or the roofer was asked to upload it again).</li>
+          <li><b>Not read</b>: no reader could read it, or it was turned away.</li>
+          <li><b>Failed</b>: the reader stopped with an error.</li>
+        </ul>
+      </details>
+    </section>
+  </div>
 
   <div class="cols">
     <div class="panel">
@@ -118,6 +192,7 @@ body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{displa
       <div class="panel who" id="who"><p class="empty">Pick someone on the left to see their takeoff activity.</p></div>
       <div class="panel" id="tl-panel" style="display:none">
         <h2>Activity <span class="cnt" id="tl-count">…</span></h2>
+        <div class="filters" id="tl-filters" role="group" aria-label="Show"></div>
         <div id="timeline"></div>
         <p class="fine">Recorded from 9 December 2026: each sign-in to the takeoff tool, each report PDF downloaded with its Download button, each saved report opened from the history and each measurement loaded to run again. Before that, only the latest sign-in is known. A PDF saved from the preview's own toolbar, and visits to the takeoff pages, aren't recorded.</p>
       </div>
@@ -132,6 +207,7 @@ const SUPA="https://znueitseoqijhkkvdomc.supabase.co";
 const KEY="sb_publishable_R7JBgFijjjXcYJaggpx-og_Qn4iGdAB";
 const $=s=>document.querySelector(s);
 let token=null, people=[], stats=new Map(), filter="used", selected=null, loadSeq=0, shown=150;
+let tlFilter="all", tlItems=[]; // the Activity chip lit, and the picked person's items (each with the chips it's under)
 
 // refresh the access token before every call so a staff tab left open past
 // token expiry (~1 hour) keeps working instead of failing with JWT errors
@@ -225,14 +301,21 @@ async function loadPeople(){
   try{
     const [ps,runs,cases,events]=await Promise.all([
       api("/rest/v1/rpc/takeoff_activity_people",{method:"POST",body:"{}"}),
-      all("/rest/v1/takeoff_runs?select=user_id,outcome,created_at&order=created_at.desc"),
+      all("/rest/v1/takeoff_runs?select=user_id,outcome,created_at,checks_passed,checks_total,parser,file_type,held_for,roofer_saw,error&order=created_at.desc"),
       api("/rest/v1/takeoff_cases?select=user_id&ended_at=is.null"),
       all("/rest/v1/takeoff_events?select=user_id,created_at&order=created_at.desc")
     ]);
     people=ps||[];
     stats=new Map();
-    const st=id=>{let x=stats.get(id);if(!x){x={runs:0,ok:0,away:0,last:null,events:0,desk:0};stats.set(id,x)}return x};
-    for(const r of runs){const x=st(r.user_id);x.runs++;if(r.outcome==="ok")x.ok++;else x.away++;x.last=latest(x.last,r.created_at)}
+    // runs: everything they ran; n: their measurement reports (walls and spec books left out), counted by runClass
+    const st=id=>{let x=stats.get(id);if(!x){x={runs:0,n:0,passed:0,look:0,held:0,nochecks:0,notread:0,failed:0,walls:0,specs:0,away:0,last:null,events:0,desk:0};stats.set(id,x)}return x};
+    for(const r of runs){
+      const x=st(r.user_id),c=runClass(r);
+      x.runs++;x.last=latest(x.last,r.created_at);
+      if(c==="other"){x[runKind(r)]++;continue}
+      x.n++;x[c]++;
+      if(c==="notread"||c==="failed")x.away++;
+    }
     for(const c of cases||[])st(c.user_id).desk++;
     for(const ev of events){const x=st(ev.user_id);x.events++;x.last=latest(x.last,ev.created_at)}
     for(const p of people){
@@ -242,7 +325,8 @@ async function loadPeople(){
       p._hay=[p.name,p.email,p.company,p.phone].filter(Boolean).join(" ").toLowerCase();
     }
     people.sort((a,b)=>(b._active||"").localeCompare(a._active||""));
-  }catch(x){box.textContent="";box.append(el("p","errline","Could not load people: "+x.message));return}
+    drawRate(runs);
+  }catch(x){box.textContent="";box.append(el("p","errline","Could not load people: "+x.message));drawRate(null);return}
   const n=f=>people.filter(p=>passes(p,f)).length;
   $("#f-used").textContent=n("used");$("#f-refused").textContent=n("refused");$("#f-desk").textContent=n("desk");$("#f-all").textContent=people.length;
   drawPeople();
@@ -271,9 +355,15 @@ function drawPeople(){
     b.append(el("div","sub",[p.company,p.name?p.email:null].filter(Boolean).join(" · ")||"—"));
     const use=el("div","use");
     if(x.runs){
-      use.append(plural(x.runs,"upload")+" · "+plural(x.ok,"takeoff"));
-      if(x.away)use.append(" · ",el("span","warn",x.away+" turned away"));
-      if(x.desk)use.append(" · ",el("span","warn",plural(x.desk,"open desk case")));
+      // the same words as the Activity chips; not read, failed and open desk cases in copper. "uploads": their
+      // measurement reports, left out for someone with only wall takeoffs or spec books (not "0 uploads")
+      const parts=x.n?[plural(x.n,"upload")]:[];
+      const warn=new Set(["notread","failed"]);
+      for(const [k,w] of classParts(x))parts.push(warn.has(k)?el("span","warn",w):w);
+      if(x.walls)parts.push(plural(x.walls,"wall takeoff"));
+      if(x.specs)parts.push(plural(x.specs,"spec book"));
+      if(x.desk)parts.push(el("span","warn",plural(x.desk,"open desk case")));
+      parts.forEach((w,i)=>{if(i)use.append(" · ");use.append(w)});
     }else use.append(x.events?"Signed in, no uploads yet":"No takeoffs · signed up "+dateWords(p.signed_up_at));
     use.append(" · seen "+ago(p._active));
     b.append(use);
@@ -289,21 +379,120 @@ document.querySelectorAll("#filters .seg").forEach(b=>b.onclick=()=>{
   drawPeople();
 });
 
+/* ── one upload's status: the same answer on the card, the people list and the timeline ── */
+// A wall takeoff (typed in, nothing uploaded) or a spec book: not a measurement report.
+function runKind(run){
+  const p=run&&run.parser,t=run&&run.file_type;
+  if(p==="walls"||t==="walls")return "walls";
+  if(p==="roofing-specs"||t==="spec-book")return "specs";
+  return null;
+}
+// What the roofer saw (roofer_saw: takeoff, finishing, ask, retry) and why it was held (held_for), from the run's own
+// columns, or, for a run the takeoff logged as the signed-in user (no server key: no such columns), from the clauses
+// it adds to the run's error instead (takeoff-web/lib/server.ts userRunRow: "Roofer saw: finishing." "Held for the
+// desk: review-items.").
+const clause=(run,re)=>{const m=run&&typeof run.error==="string"?re.exec(run.error):null;return m?m[1]:null};
+const sawOf=run=>run&&run.roofer_saw||clause(run,/(?:^|\s)Roofer saw: ([a-z]+)\./);
+const heldOf=run=>run&&run.held_for||clause(run,/(?:^|\s)Held for the desk: ([a-z-]+)\./);
+// The takeoff tool's own rule (takeoff-web/lib/redo.ts passesEveryCheck / releasable): a run whose checks all
+// passed can still be held from the roofer (held_for, roofer_saw "finishing": the desk finishes it), or not sent at
+// all (roofer_saw "retry": asked to upload it again; "ask": asked for another file), and a reader with no checks by
+// design (EagleView XML) is released (roofer_saw "takeoff"). In this order:
+//   other    a wall takeoff or a spec book (left out of every pass number)
+//   notread  no reader could read it (unsupported) or it was turned away (rejected)
+//   failed   any other outcome than ok (error, none, unknown)
+//   held     read, held for the desk
+//   passed   read and sent: every check passed (and no saved report says double-check), or no checks and released
+//            (sent: roofer_saw "takeoff", or none on an older row, as the takeoff's own supersedes() counts it)
+//   look     read with a check that didn't pass (sent with "please double-check"), a saved report that says
+//            double-check, or read with checks but not sent (retry, ask)
+//   nochecks read, no checks recorded, not known to have been sent (older rows, roof plans, retry, ask)
+// reports: the run's saved reports, where known (the card and the people list have none)
+function runClass(run,reports){
+  if(!run)return "failed";
+  if(runKind(run))return "other";
+  const o=run.outcome;
+  if(o==="unsupported"||o==="rejected")return "notread";
+  if(o!=="ok")return "failed";
+  const saw=sawOf(run);
+  if(heldOf(run)||saw==="finishing")return "held";
+  const doubt=(reports||[]).some(r=>r&&r.verified===false);
+  const total=num(run.checks_total);
+  const sent=saw==null||saw==="takeoff";
+  if(total>0)return num(run.checks_passed)===total&&!doubt&&sent?"passed":"look";
+  if(doubt)return "look";
+  return saw==="takeoff"?"passed":"nochecks";
+}
+// The counts in words, as the chips say them: [class, words], zeros left out (rest: without "passed").
+function classParts(s,rest){
+  return [["passed",s.passed+" passed"],["look",s.look+(s.look===1?" needs":" need")+" a look"],["held",s.held+" held"],
+    ["nochecks",s.nochecks+" no checks"],["notread",s.notread+" not read"],["failed",s.failed+" failed"]]
+    .filter(([k])=>s[k]&&!(rest&&k==="passed"));
+}
+
+/* ── pass rate: how many roofers' reports read cleanly ─────────────────── */
+// A roofer's measurement report in the last `days` days (counted back from nowMs), by runClass (runs only).
+// Staff uploads, wall takeoffs and spec books are left out; an upload whose user isn't in the people list
+// counts as a roofer's. n: the reports counted; the pass rate is passed ÷ n.
+function passRate(runs,staffIds,nowMs,days){
+  const staff=staffIds instanceof Set?staffIds:new Set(staffIds||[]);
+  const from=nowMs-days*24*60*60*1000;
+  const s={n:0,passed:0,look:0,held:0,nochecks:0,notread:0,failed:0};
+  for(const r of runs||[]){
+    if(!r||staff.has(r.user_id))continue;
+    if(!(new Date(r.created_at).getTime()>=from))continue;
+    const c=runClass(r);
+    if(c==="other")continue;
+    s.n++;s[c]++;
+  }
+  return s;
+}
+// The rate as a whole percent: 100% only when every one passed, 0% only when none did.
+function rateWords(s){
+  if(!s.n)return "—";
+  if(s.passed>=s.n)return "100%";
+  if(!s.passed)return "0%";
+  const r=100*s.passed/s.n;
+  if(r<1)return "<1%";
+  const w=Math.round(r);
+  return (w<100?w:Math.floor(r))+"%";
+}
+function rateWin(label,s){
+  const txt=el("div","txt");
+  const w=el("div","win",el("div","k",label),el("div","fig",el("div","big"+(s.n&&s.passed===s.n?" all":""),rateWords(s)),txt));
+  if(!s.n){txt.append(el("div","of","No reports yet"));return w}
+  const of=el("div","of",s.passed+" of "+plural(s.n,"report")+" passed");of.title=of.textContent;txt.append(of);
+  // the rest, in the chips' words, each part kept on one line (all of it in the title, where the card cuts it short)
+  const rest=classParts(s,true).map(([,x])=>x);
+  // (the dot ends a line, never starts one)
+  if(rest.length){const b=el("div","brk");b.title=rest.join(" · ");rest.forEach((x,i)=>{if(i)b.append(" ");b.append(el("span",null,x+(i<rest.length-1?" ·":"")))});txt.append(b)}
+  return w;
+}
+// runs: every upload, as loadPeople reads them; null when they couldn't be loaded
+function drawRate(runs){
+  const box=$("#rate-wins");box.textContent="";
+  if(!runs){box.append(el("p","empty","Couldn't load the reports."));return}
+  const staffIds=new Set(people.filter(p=>p.staff).map(p=>p.user_id));
+  const now=Date.now();
+  box.append(rateWin("Last 7 days",passRate(runs,staffIds,now,7)),rateWin("Last 28 days",passRate(runs,staffIds,now,28)));
+}
+
 /* ── one person ────────────────────────────────────────────────────────── */
 // The person picked lives only in this page's memory: nothing about them goes into its address.
 async function pick(id){
-  selected=id;shown=150;
+  selected=id;shown=150;tlFilter="all";tlItems=[];
   drawPeople();
   const p=people.find(x=>x.user_id===id);if(!p)return;
   drawWho(p);
   const seq=++loadSeq;
+  $("#tl-filters").textContent="";
   const tl=$("#timeline");tl.textContent="";tl.append(el("p","empty","Loading…"));
   $("#tl-panel").style.display="block";$("#tl-count").textContent="…";
   if(window.matchMedia("(max-width:960px)").matches)$("#who").scrollIntoView({behavior:"smooth",block:"start"});
   const q="user_id=eq."+encodeURIComponent(id);
   try{
     const [runs,reports,projects,cases,events]=await Promise.all([
-      all("/rest/v1/takeoff_runs?select=id,created_at,file_name,file_type,parser,outcome,error,checks_passed,checks_total,address,system,coverage_in,coil_width_in,roof_area_sqft,wall_area_sqft,panel_count,duration_ms,upload_path,alert,case_id,project_id&"+q+"&order=created_at.desc"),
+      all("/rest/v1/takeoff_runs?select=id,created_at,file_name,file_type,parser,outcome,error,checks_passed,checks_total,held_for,roofer_saw,address,system,coverage_in,coil_width_in,roof_area_sqft,wall_area_sqft,panel_count,duration_ms,upload_path,alert,case_id,project_id&"+q+"&order=created_at.desc"),
       all("/rest/v1/takeoff_reports?select=id,created_at,run_id,option_index,option_count,address,job_name,job_number,customer,file_name,system,coverage_in,coil_width_in,roof_area_sqft,wall_area_sqft,panel_count,verified,pdf_path,source_path,project_id&"+q+"&order=created_at.desc"),
       all("/rest/v1/takeoff_projects?select=id,created_at,name,state,buildings,verified,pdf_path&"+q+"&order=created_at.desc"),
       all("/rest/v1/takeoff_cases?select=id,created_at,state,uploads,ended_at,end_reason,events,first_run_id&"+q+"&order=created_at.desc"),
@@ -332,7 +521,10 @@ function drawWho(p){
   box.append(el("div","facts",
     fact("Last seen",ago(p._active),"any RoofCoil tool",whenWords(p._active)),
     fact("Last sign-in",p.last_sign_in_at?dateWords(p.last_sign_in_at):"never",p.last_sign_in_at?timeWords(p.last_sign_in_at):null,whenWords(p.last_sign_in_at)),
-    fact("Takeoffs",x.ok+" of "+x.runs,plural(x.runs,"upload")+(x.away?", "+x.away+" turned away":"")),
+    // a definite number: their measurement reports that passed (runClass, as on the card)
+    fact("Passed",x.passed+" of "+x.n+(x.n?" · "+rateWords(x):""),
+      !x.n?(x.runs?"No measurement reports yet":"No uploads yet"):classParts(x,true).map(([,w])=>w).join(", ")||"every one passed",
+      "Measurement reports they uploaded; wall takeoffs and spec books left out"),
     fact("Signed up",dateWords(p.signed_up_at),p.confirmed_at?"email confirmed":"email not confirmed",whenWords(p.signed_up_at))
   ));
   const devs=Array.isArray(p.devices)?p.devices:[];
@@ -349,31 +541,39 @@ function drawWho(p){
 }
 
 /* ── files: opened with the staff session, never through a link ────────── */
-async function openFile(btn,bucket,path,name){
-  const pdf=/\.pdf$/i.test(path);
-  // a tab opened before the download keeps the browser's popup blocker happy
-  const w=pdf?window.open("","_blank"):null;
+// save: always download it under `name` (the roofer's own file name), whatever the type. A PDF opened in a tab from a
+// blob: address would be saved from there under the blob's random id. Otherwise a PDF opens in a tab (report PDFs).
+async function openFile(btn,bucket,path,name,save){
+  const tab=!save&&/\.pdf$/i.test(path);
+  // a tab opened before the download keeps the browser's popup blocker happy (none for a download)
+  const w=tab?window.open("","_blank"):null;
   btn.disabled=true;const was=btn.textContent;btn.textContent="Opening…";
   try{
     await fresh();
     const r=await fetch(SUPA+"/storage/v1/object/authenticated/"+bucket+"/"+path.split("/").map(encodeURIComponent).join("/"),{headers:{apikey:KEY,Authorization:"Bearer "+token}});
     if(!r.ok)throw new Error(r.status===400||r.status===404?"That file is no longer kept.":"Could not open that file (HTTP "+r.status+").");
-    const url=URL.createObjectURL(await r.blob());
+    const bytes=await r.arrayBuffer();
+    // what opens in a tab is only ever a PDF: the stored content type is not trusted (anything else could run as this page)
+    if(tab&&!isPdf(bytes))throw new Error("That file is not a PDF, so it was not opened.");
+    const url=URL.createObjectURL(new Blob([bytes],{type:tab?"application/pdf":"application/octet-stream"}));
     if(w&&!w.closed)w.location.href=url;
     else{const a=document.createElement("a");a.href=url;a.download=name||path.split("/").pop();document.body.append(a);a.click();a.remove()}
     setTimeout(()=>URL.revokeObjectURL(url),120000);
   }catch(x){if(w)w.close();alert(x.message)}
   finally{btn.disabled=false;btn.textContent=was}
 }
-function fileBtn(label,bucket,path,name){const b=el("button","mini",label);b.type="button";b.onclick=()=>openFile(b,bucket,path,name);return b}
+// a PDF starts "%PDF-" within its first 1024 bytes
+function isPdf(buf){const b=new Uint8Array(buf,0,Math.min(buf.byteLength,1024));for(let i=0;i+4<b.length;i++)if(b[i]===37&&b[i+1]===80&&b[i+2]===68&&b[i+3]===70&&b[i+4]===45)return true;return false}
+function fileBtn(label,bucket,path,name,save){const b=el("button","mini",label);b.type="button";b.onclick=()=>openFile(b,bucket,path,name,save);return b}
 const sourceBucketOf=path=>path.split("/")[2]==="source"?"takeoff-reports":"takeoff-uploads";
 
 /* ── the timeline ──────────────────────────────────────────────────────── */
-function item(at,head,lines,cls){
+// cats: the Activity chips the item is under (besides All)
+function item(at,head,lines,cls,cats){
   const body=el("div",null,head);
   for(const l of lines)if(l)body.append(l);
   const n=el("div","item"+(cls?" "+cls:""),el("div","t",timeWords(at)),body);
-  return {at,node:n};
+  return {at,node:n,cats:cats||(cls==="quiet"?["quiet"]:[])};
 }
 function hd(...parts){return el("div","hd",...parts)}
 function ln(...parts){const l=el("div","ln");parts.filter(x=>x!=null&&x!=="").forEach((x,i)=>{if(i)l.append(" · ");l.append(x instanceof Node?x:String(x))});return l.childNodes.length?l:null}
@@ -390,18 +590,41 @@ function jobOf(rs,run){
   return {job:job||null,extra:extra||null};
 }
 
+const HELD_WORDS={"review-items":"review items","faces-left-out":"faces left out","trim-left-out":"trim left out"};
+// The status tag (runClass): only a run that passed is green.
+function runTags(run,cls){
+  const total=num(run.checks_total),got=num(run.checks_passed);
+  const score=total>0?" "+(got==null?0:got)+"/"+total:"";
+  const away=run.outcome==="unsupported"?el("span","tag bad","Not read")
+    :run.outcome==="rejected"?el("span","tag bad","Turned away")
+    :el("span","tag err",run.outcome==="error"?"Failed":run.outcome||"Unknown");
+  if(cls==="passed")return [el("span","tag ok",total>0?"Passed"+score:"Passed · no checks")];
+  if(cls==="look")return [el("span","tag look","Needs a look"+score)];
+  if(cls==="held")return [el("span","tag look","Held for the desk"+score)];
+  if(cls==="nochecks")return [el("span","tag","Read · no checks")];
+  // a wall takeoff or spec book: its kind (and checks), and what went wrong if it didn't come out
+  if(cls==="other")return [el("span","tag",(runKind(run)==="walls"?"Wall takeoff":"Spec book")+score),run.outcome==="ok"?null:away];
+  return [away];
+}
+
 function runItem(run,rs,casesById){
   const ok=run.outcome==="ok";
   const walls=run.parser==="walls";
-  const tag=ok?el("span","tag ok",walls?"Wall takeoff":run.parser==="roofing-specs"?"Spec book":"Takeoff")
-    :run.outcome==="unsupported"?el("span","tag bad","Not read")
-    :run.outcome==="rejected"?el("span","tag bad","Turned away")
-    :el("span","tag err",run.outcome==="error"?"Failed":run.outcome||"Unknown");
+  const cls=runClass(run,rs);
   const {job,extra}=jobOf(rs,run);
-  const head=hd(tag,el("b",null,job||run.file_name||"(no file name)"));
-  if(rs.some(r=>r.verified===false))head.append(el("span","tag bad","Double-check"));
+  const head=hd(...runTags(run,cls),el("b",null,job||run.file_name||"(no file name)"));
+  // (a saved report that says double-check is "Needs a look" already)
+  if(cls!=="look"&&rs.some(r=>r.verified===false))head.append(el("span","tag bad","Double-check"));
   const kind=fileKind(run.file_type);
-  const lines=[ln(extra),ln(job&&run.file_name?run.file_name:null,kind)];
+  const lines=[];
+  const held=heldOf(run),saw=sawOf(run);
+  if(cls==="held"){
+    const why=held?HELD_WORDS[held]||String(held):null;
+    lines.push(el("div","ln held","The roofer was told we're finishing it; the desk sends it"+(why?" · held for "+why:"")));
+  }
+  // read, but the roofer got nothing (why it isn't "Passed", even with every check passed)
+  else if(ok&&(saw==="retry"||saw==="ask"))lines.push(el("div","ln unsent",saw==="retry"?"Not sent: the roofer was asked to upload it again":"Not sent: the roofer was asked for another file"));
+  lines.push(ln(extra),ln(job&&run.file_name?run.file_name:null,kind));
   // which reader read it, or why it was turned away, in the reader's own words
   if(ok)lines.push(ln(run.parser&&run.parser!=="none"&&!walls?"Read by the "+readerName(run.parser)+" reader":null,
     num(run.checks_total)?run.checks_passed+"/"+run.checks_total+" checks passed":null,
@@ -427,18 +650,25 @@ function runItem(run,rs,casesById){
   const acts=el("div","acts");
   rs.slice().sort((a,b)=>(a.option_index||0)-(b.option_index||0)).forEach(r=>{if(r.pdf_path)acts.append(fileBtn(rs.length>1?"Report PDF "+((r.option_index||0)+1):"Report PDF","takeoff-reports",r.pdf_path))});
   const src=run.upload_path?{b:"takeoff-uploads",p:run.upload_path}:(rs.find(r=>r.source_path)?{b:sourceBucketOf(rs.find(r=>r.source_path).source_path),p:rs.find(r=>r.source_path).source_path}:null);
-  if(src)acts.append(fileBtn("Their file",src.b,src.p,run.file_name));
+  // the saved takeoff on screen, as the roofer saw it (the takeoff tool opens it for staff only)
+  if(rs.length){
+    const a=el("a","mini","Live report ↗");
+    a.href="https://takeoff.roofcoil.com/?report="+encodeURIComponent(run.id);a.target="_blank";a.rel="noopener";
+    a.title="Open this saved takeoff on screen in the takeoff tool (staff only)";
+    acts.append(a);
+  }
+  // always downloaded, under the roofer's own file name (or the stored file's)
+  if(src)acts.append(fileBtn("Measurement File",src.b,src.p,run.file_name||src.p.split("/").pop(),true));
   if(acts.childNodes.length)lines.push(acts);
-  return item(run.created_at,head,lines);
+  return item(run.created_at,head,lines,null,desk.length?[cls,"desk"]:[cls]);
 }
 
 function projectItem(pr){
   const n=Array.isArray(pr.buildings)?pr.buildings.length:0;
-  const head=hd(el("span","tag ok","Project"),el("b",null,pr.name||"Project takeoff"));
-  if(pr.verified===false)head.append(el("span","tag bad","Double-check"));
+  const head=hd(pr.verified===false?el("span","tag look","Project · needs a look"):el("span","tag ok","Project"),el("b",null,pr.name||"Project takeoff"));
   const lines=[ln(n?plural(n,"building"):null,pr.state?"state: "+pr.state:null)];
   if(pr.pdf_path){const a=el("div","acts");a.append(fileBtn("Master report PDF","takeoff-reports",pr.pdf_path));lines.push(a)}
-  return item(pr.created_at,head,lines);
+  return item(pr.created_at,head,lines,null,["projects"]);
 }
 
 function caseItem(c){
@@ -450,7 +680,7 @@ function caseItem(c){
     evs.slice(-8).forEach(e=>ul.append(el("li",null,(e.at?whenWords(e.at)+" — ":"")+e.what)));
     lines.push(ul);
   }
-  return item(c.created_at,head,lines);
+  return item(c.created_at,head,lines,null,["desk"]);
 }
 
 function eventItem(ev,reportsById,runsById){
@@ -489,17 +719,45 @@ function drawTimeline(p,d){
   if(p.confirmed_at&&Math.abs(new Date(p.confirmed_at)-new Date(p.signed_up_at))>60*1000)items.push(item(p.confirmed_at,hd(el("b",null,"Confirmed their email")),[],"quiet"));
   items.push(item(p.signed_up_at,hd(el("b",null,"Signed up")),[ln(p.confirmed_at?null:"email never confirmed")],"quiet"));
   items.sort((a,b)=>new Date(b.at)-new Date(a.at));
+  tlItems=items;
+  if(!items.some(it=>tlHolds(it,tlFilter)))tlFilter="all";
+  drawTlChips();
+  drawTlList();
+}
+
+/* ── the chips over the Activity list (only in this page's memory, like the person picked) ── */
+const TL_CHIPS=[["all","All"],["passed","Passed"],["look","Needs a look"],["held","Held for the desk"],["nochecks","No checks"],
+  ["notread","Not read"],["failed","Failed"],["other","Walls & spec books"],["desk","Desk"],["projects","Projects"],["quiet","Sign-ins & downloads"]];
+const tlHolds=(it,f)=>f==="all"||it.cats.includes(f);
+function drawTlChips(){
+  const box=$("#tl-filters");box.textContent="";
+  for(const [f,label] of TL_CHIPS){
+    const n=tlItems.filter(it=>tlHolds(it,f)).length;
+    const b=el("button","seg"+(f===tlFilter?" sel":""),label,el("b",null,String(n)));
+    b.type="button";b.dataset.f=f;b.setAttribute("aria-pressed",String(f===tlFilter));
+    b.hidden=f!=="all"&&!n;
+    b.onclick=()=>{
+      tlFilter=f;shown=150;
+      box.querySelectorAll(".seg").forEach(x=>{const on=x===b;x.classList.toggle("sel",on);x.setAttribute("aria-pressed",String(on))});
+      drawTlList();
+    };
+    box.append(b);
+  }
+}
+function drawTlList(){
+  const list=tlItems.filter(it=>tlHolds(it,tlFilter));
   const tl=$("#timeline");tl.textContent="";
-  $("#tl-count").textContent=items.length;
+  $("#tl-count").textContent=list.length;
+  if(!list.length){tl.append(el("p","empty","Nothing here for this filter."));return}
   let day=null;
-  for(const it of items.slice(0,shown)){
+  for(const it of list.slice(0,shown)){
     const k=dayKey(it.at);
     if(k!==day){day=k;tl.append(el("div","day",dayWords(it.at)))}
     tl.append(it.node);
   }
-  if(items.length>shown){
-    const b=el("button","mini more","Show older ("+(items.length-shown)+" more)");b.type="button";
-    b.onclick=()=>{shown+=150;drawTimeline(p,d)};
+  if(list.length>shown){
+    const b=el("button","mini more","Show older ("+(list.length-shown)+" more)");b.type="button";
+    b.onclick=()=>{shown+=150;drawTlList()};
     tl.append(b);
   }
 }
