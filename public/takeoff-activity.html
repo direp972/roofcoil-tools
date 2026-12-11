@@ -272,7 +272,7 @@ function deviceOf(ua){
 }
 
 // The takeoff tool's names for its readers (takeoff-web/lib/parser-labels.ts) — keep in step by hand.
-const READERS={eagleview:"EagleView","eagleview-xml":"EagleView XML","eagleview-dxf":"EagleView DXF",hover:"HOVER XML","hover-pdf":"HOVER",applicad:"AppliCad XML",roofr:"Roofr",instantroofer:"Instant Roofer",rooforders:"rooforders",iroofing:"iRoofing",sketchmyroof:"SketchMyRoof",firstmate:"FirstMate",nearmap:"Nearmap",ridgetop:"Ridgetop","plan-trace":"Plan tracer",walls:"Wall takeoff","roofing-specs":"Spec book",ai:"AI reader"};
+const READERS={eagleview:"EagleView","eagleview-xml":"EagleView XML","eagleview-dxf":"EagleView DXF",hover:"HOVER XML","hover-pdf":"HOVER",applicad:"AppliCad XML",roofr:"Roofr",instantroofer:"Instant Roofer",rooforders:"rooforders",iroofing:"iRoofing",sketchmyroof:"SketchMyRoof",firstmate:"FirstMate",nearmap:"Nearmap",ridgetop:"Ridgetop",ej3:"EJ3 Measurements","plan-trace":"Plan tracer",walls:"Wall takeoff","roofing-specs":"Spec book",ai:"AI reader"};
 const readerName=p=>READERS[p]||p;
 function fileKind(t){
   if(!t)return null;
