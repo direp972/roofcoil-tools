@@ -28,6 +28,8 @@ body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{displa
    taller than the words and the panels start where they would without it */
 .top{display:grid;grid-template-columns:minmax(572px,1fr) minmax(0,480px);gap:0 18px;align-items:start}
 .rate{position:relative;padding:12px 14px 11px;margin-bottom:12px}
+/* shown only to the pass-rate viewers (RATE_VIEWERS below); for everyone else the words keep their column */
+.rate[hidden]{display:none}
 .rate h2{margin-bottom:6px;line-height:1.2}
 .rate .wins{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .rate .wins>p{grid-column:1/-1;margin:0}
@@ -92,6 +94,8 @@ body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{displa
 .tag.desk{background:#E8E2F3;color:#4B3A75}
 /* read and sent with a check that didn't pass, or held for the desk: amber, not the passed green */
 .tag.look{background:#FBEFD5;color:#7A5A12}
+/* fixed or resolved since: beside the tag for what happened at first, a quieter green than Passed */
+.tag.fixed{background:#DDEBE3;color:#1F5A43}
 .who h2{font-size:20px;margin-bottom:4px}
 .who .contact{font-size:13.5px;color:#4E6273;display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 14px}
 .who .contact a{color:var(--copper);font-weight:600;text-decoration:none}
@@ -119,6 +123,7 @@ body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{displa
 .item .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .item.quiet .hd{color:#4E6273;font-size:13.5px}
 .item .ln.held,.item .ln.unsent{color:#7A5A12}
+.item .ln.fixed{color:#1F5A43;font-weight:600}
 /* the chips over one person's activity */
 #tl-filters{margin:-4px 0 12px}
 #tl-filters .seg[hidden]{display:none}
@@ -153,16 +158,16 @@ a.mini{display:inline-flex;align-items:center;line-height:normal;text-decoration
       <h1 class="disp" style="font-size:clamp(24px,3.5vw,34px);margin:0 0 6px">Takeoff activity</h1>
       <p class="lede">Look a roofer up when they need help and see what they did: when they signed in and were last seen, every measurement report they uploaded (which reader read it, or why it was turned away), their takeoffs and saved reports, desk cases, and the PDFs they downloaded. Open any upload in the takeoff tool, with what happened and what to do, or download the file they uploaded.</p>
     </div>
-    <section class="panel rate" id="rate" aria-labelledby="rate-h">
+    <section class="panel rate" id="rate" aria-labelledby="rate-h" hidden>
       <h2 id="rate-h">Pass rate</h2>
       <div class="wins" id="rate-wins">
         <div class="win"><div class="k">Last 7 days</div><div class="fig"><div class="big">…</div><div class="txt"><div class="of">…</div></div></div></div>
         <div class="win"><div class="k">Last 28 days</div><div class="fig"><div class="big">…</div><div class="txt"><div class="of">…</div></div></div></div>
       </div>
-      <p class="fine">Roofers' measurement reports; staff, walls and spec books left out. Target 100%.</p>
+      <p class="fine">Roofers' reports; staff, walls, spec books and fixed uploads left out. Target 100%.</p>
       <details class="how">
         <summary>How it's counted</summary>
-        <p>Measurement reports roofers uploaded, counted back from now. Uploads by staff, wall takeoffs (typed in, nothing uploaded) and spec books are left out. Pass rate = passed ÷ all of them; the target is 100%.</p>
+        <p>Measurement reports roofers uploaded, counted back from now. Uploads by staff, wall takeoffs (typed in, nothing uploaded), spec books and uploads fixed since are left out. Pass rate = passed ÷ all of them; the target is 100%.</p>
         <ul>
           <li><b>Passed</b>: read and sent to the roofer. Every check passed, or, for a reader with no checks by design (EagleView XML), nothing else held it.</li>
           <li><b>Need a look</b>: read and sent with a check that didn't pass (the roofer was asked to double-check it), or read with checks but not sent (the roofer was asked to upload it again, or for another file).</li>
@@ -170,6 +175,7 @@ a.mini{display:inline-flex;align-items:center;line-height:normal;text-decoration
           <li><b>No checks</b>: read with no checks recorded, and not known to have been sent (older uploads, roof plans, or the roofer was asked to upload it again).</li>
           <li><b>Not read</b>: no reader could read it, or it was turned away.</li>
           <li><b>Failed</b>: the reader stopped with an error.</li>
+          <li><b>Fixed</b> (left out): it didn't pass at first, and since then the desk emailed the roofer the finished takeoff, the roofer ran the same file again and it passed, or someone closed its desk case (Mark resolved here, or at the Desk as handled elsewhere, a duplicate, a test, not roofing or withdrawn). An upload whose case was closed for no reply still counts.</li>
         </ul>
       </details>
     </section>
@@ -207,6 +213,7 @@ const SUPA="https://znueitseoqijhkkvdomc.supabase.co";
 const KEY="sb_publishable_R7JBgFijjjXcYJaggpx-og_Qn4iGdAB";
 const $=s=>document.querySelector(s);
 let token=null, people=[], stats=new Map(), filter="used", selected=null, loadSeq=0, shown=150;
+let fixes=new Map(); // every upload fixed or resolved since, by run id (fixesOf), as the people list and the card count them
 let tlFilter="all", tlItems=[]; // the Activity chip lit, and the picked person's items (each with the chips it's under)
 
 // refresh the access token before every call so a staff tab left open past
@@ -284,6 +291,21 @@ function fileKind(t){
   return m?(READERS[m[1]]||m[1])+" "+m[2].toUpperCase():t;
 }
 
+/* ── who is shown the pass-rate card ───────────────────────────────────── */
+// Not every staff account: only the accounts listed here, each as the SHA-256 (hex) of its account id, so that
+// no account id sits in this public file. To add someone, hash their id:
+//   node -e "console.log(require('crypto').createHash('sha256').update('<account id>').digest('hex'))"
+// This decides what the page shows. Staff still read every upload and its status, which the rest of the page
+// is made of. Anyone not listed, or a browser that can't hash, gets the page without the card.
+const RATE_VIEWERS=new Set(["b171dd22442b67b9d0908b7fac9d1f2c4f1813a1f4a1f930fabd1dc3b296d052"]);
+let seesRate=false;
+async function isRateViewer(id){
+  try{
+    const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(id)));
+    return RATE_VIEWERS.has([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join(""));
+  }catch(x){return false}
+}
+
 /* ── boot: require a staff account ─────────────────────────────────────── */
 document.addEventListener("rc:auth",async e=>{
   const s=e.detail&&e.detail.session;if(!s)return; // auth.js shows its blocking sign-in modal
@@ -291,6 +313,8 @@ document.addEventListener("rc:auth",async e=>{
   let staff=[];
   try{staff=await api("/rest/v1/staff?select=id&id=eq."+s.user.id)}catch(x){}
   if(!staff.length){$("#locked").style.display="block";return}
+  seesRate=await isRateViewer(s.user.id);
+  $("#rate").hidden=!seesRate;
   $("#admin").style.display="block";
   loadPeople();
 });
@@ -301,22 +325,26 @@ async function loadPeople(){
   try{
     const [ps,runs,cases,events]=await Promise.all([
       api("/rest/v1/rpc/takeoff_activity_people",{method:"POST",body:"{}"}),
-      all("/rest/v1/takeoff_runs?select=user_id,outcome,created_at,checks_passed,checks_total,parser,file_type,held_for,roofer_saw,error&order=created_at.desc"),
-      api("/rest/v1/takeoff_cases?select=user_id&ended_at=is.null"),
+      all("/rest/v1/takeoff_runs?select=id,user_id,outcome,created_at,checks_passed,checks_total,parser,file_type,held_for,roofer_saw,error,file_name,source_sha256,case_id&order=created_at.desc"),
+      all("/rest/v1/takeoff_cases?select=id,user_id,state,ended_at,end_reason&order=created_at.desc"),
       all("/rest/v1/takeoff_events?select=user_id,created_at&order=created_at.desc")
     ]);
     people=ps||[];
     stats=new Map();
-    // runs: everything they ran; n: their measurement reports (walls and spec books left out), counted by runClass
-    const st=id=>{let x=stats.get(id);if(!x){x={runs:0,n:0,passed:0,look:0,held:0,nochecks:0,notread:0,failed:0,walls:0,specs:0,away:0,last:null,events:0,desk:0};stats.set(id,x)}return x};
+    // runs: everything they ran; n: their measurement reports (walls and spec books left out), counted by runClass;
+    // fixed: the ones that didn't pass at first and were fixed or resolved since (fixesOf), left out of n as on the card
+    const st=id=>{let x=stats.get(id);if(!x){x={runs:0,n:0,passed:0,look:0,held:0,nochecks:0,notread:0,failed:0,fixed:0,walls:0,specs:0,away:0,last:null,events:0,desk:0};stats.set(id,x)}return x};
+    fixes=fixesOf(runs,new Map((cases||[]).map(c=>[c.id,c])),r=>runClass(r));
     for(const r of runs){
       const x=st(r.user_id),c=runClass(r);
       x.runs++;x.last=latest(x.last,r.created_at);
       if(c==="other"){x[runKind(r)]++;continue}
-      x.n++;x[c]++;
+      // (turned away at first, whatever came of it since: the "Had a file turned away" chip)
       if(c==="notread"||c==="failed")x.away++;
+      if(fixes.has(r.id)){x.fixed++;continue}
+      x.n++;x[c]++;
     }
-    for(const c of cases||[])st(c.user_id).desk++;
+    for(const c of cases||[])if(!c.ended_at)st(c.user_id).desk++;
     for(const ev of events){const x=st(ev.user_id);x.events++;x.last=latest(x.last,ev.created_at)}
     for(const p of people){
       const x=st(p.user_id);
@@ -356,8 +384,8 @@ function drawPeople(){
     const use=el("div","use");
     if(x.runs){
       // the same words as the Activity chips; not read, failed and open desk cases in copper. "uploads": their
-      // measurement reports, left out for someone with only wall takeoffs or spec books (not "0 uploads")
-      const parts=x.n?[plural(x.n,"upload")]:[];
+      // measurement reports (the fixed ones too), left out for someone with only wall takeoffs or spec books (not "0 uploads")
+      const up=x.n+x.fixed,parts=up?[plural(up,"upload")]:[];
       const warn=new Set(["notread","failed"]);
       for(const [k,w] of classParts(x))parts.push(warn.has(k)?el("span","warn",w):w);
       if(x.walls)parts.push(plural(x.walls,"wall takeoff"));
@@ -423,26 +451,111 @@ function runClass(run,reports){
   if(doubt)return "look";
   return saw==="takeoff"?"passed":"nochecks";
 }
-// The counts in words, as the chips say them: [class, words], zeros left out (rest: without "passed").
+// The counts in words, as the chips say them: [class, words], zeros left out (rest: without "passed"). fixed: the
+// uploads fixed or resolved since (fixesOf), which are in none of the other counts.
 function classParts(s,rest){
   return [["passed",s.passed+" passed"],["look",s.look+(s.look===1?" needs":" need")+" a look"],["held",s.held+" held"],
-    ["nochecks",s.nochecks+" no checks"],["notread",s.notread+" not read"],["failed",s.failed+" failed"]]
+    ["nochecks",s.nochecks+" no checks"],["notread",s.notread+" not read"],["failed",s.failed+" failed"],["fixed",s.fixed+" fixed"]]
     .filter(([k])=>s[k]&&!(rest&&k==="passed"));
+}
+
+/* ── fixed or resolved: an upload that didn't pass at first and was settled since ── */
+// Every upload that didn't pass has a desk case (the takeoff tool opens one), and one case covers every upload of
+// the same file. How a case settles its uploads, or null while it settles nothing: the desk emailed the roofer the
+// finished takeoff (state emailed: the file was run again and sent), or a person closed it for any reason but no
+// reply (Mark resolved below closes it as handled elsewhere; the Desk also closes one as a duplicate, a test, not
+// roofing, withdrawn or other). A case still open, a roofer asked for another file, and a case closed because the
+// roofer never replied settle nothing: those uploads count as they did.
+function caseSettles(c){
+  if(!c||!c.ended_at)return null;
+  if(c.state==="emailed")return {how:"emailed",at:c.ended_at};
+  if(c.state==="closed"&&c.end_reason!=="no-reply")return {how:c.end_reason||"other",at:c.ended_at,note:c.end_note||null};
+  return null;
+}
+// The same file: the same content where both uploads carry its SHA-256 (kept since 7 December 2026), else the same
+// file name, as the takeoff tool itself tells a repeat.
+const nameKey=r=>String(r&&r.file_name||"").trim().toLowerCase();
+function sameFile(a,b){
+  if(a.source_sha256&&b.source_sha256)return a.source_sha256===b.source_sha256;
+  const n=nameKey(a);return !!n&&n===nameKey(b);
+}
+// Every upload fixed or resolved since, by run id: {how, at, note}. runs: uploads (id, user_id, created_at, file_name,
+// source_sha256, case_id and what runClass reads), anyone's; casesById: their desk cases; classOf: an upload's own
+// status (runClass). An upload that passed, a wall takeoff and a spec book are never here. how, in this order:
+//   emailed, or a close reason   its desk case settled it (caseSettles)
+//   again                        the same person ran the same file again later, and that run passed
+function fixesOf(runs,casesById,classOf){
+  const out=new Map(),cls=new Map(),passedBy=new Map();
+  for(const r of runs){
+    const c=classOf(r);cls.set(r.id,c);
+    if(c==="passed"){let l=passedBy.get(r.user_id);if(!l){l=[];passedBy.set(r.user_id,l)}l.push(r)}
+  }
+  for(const r of runs){
+    const c=cls.get(r.id);
+    if(c==="passed"||c==="other")continue;
+    const s=caseSettles(r.case_id&&casesById.get(r.case_id));
+    if(s){out.set(r.id,s);continue}
+    const at=new Date(r.created_at).getTime();
+    let first=null;
+    for(const l of passedBy.get(r.user_id)||[]){
+      const t=new Date(l.created_at).getTime();
+      if(t>at&&(first==null||t<first.t)&&sameFile(r,l))first={t,at:l.created_at};
+    }
+    if(first)out.set(r.id,{how:"again",at:first.at});
+  }
+  return out;
+}
+const CLOSED_WORDS={"handled-elsewhere":"Marked resolved",duplicate:"Closed as a duplicate",test:"Closed as a test","not-roofing":"Closed as not a roofing file",withdrawn:"Closed as withdrawn by the roofer"};
+const fixTag=f=>f.how==="emailed"||f.how==="again"?"Fixed":"Resolved";
+function fixWords(f){
+  const when=whenWords(f.at);
+  if(f.how==="emailed")return "Fixed "+when+": the desk emailed them the finished takeoff";
+  if(f.how==="again")return "Fixed "+when+": they ran the same file again and it passed";
+  return (CLOSED_WORDS[f.how]||"Closed")+" "+when+(f.note?": "+f.note:"");
+}
+// A plain upload's case, not a project's (the desk sends a whole project, and closing one changes the project).
+const isProjectCase=c=>String(c&&c.file_key||"").startsWith("project:");
+function caseBtn(label,fn){const b=el("button","mini",label);b.type="button";b.onclick=()=>fn(b);return b}
+// The database's own words for a refusal ("an email for this upload is on its way"), where it gave them.
+function dbWords(m){try{const j=JSON.parse(m);return j&&j.message||m}catch(x){return m}}
+// Mark resolved: the database's own close of the upload's desk case (takeoff_case_close, staff only), as handled
+// elsewhere, with a note if one is typed. It settles every upload the case covers, takes the case off the Desk's
+// queue, and sends the roofer nothing. Reopen (takeoff_case_reopen) undoes a close.
+async function markResolved(btn,c){
+  const n=num(c.uploads)||1;
+  const note=prompt("Mark this upload resolved?\n\n"+(n>1?"Its desk case covers "+n+" uploads of this file, and all of them are marked. ":"")
+    +"It leaves the Desk's queue and stops counting as not read. Nothing is sent to the roofer.\n\nA note, if you want one:","");
+  if(note===null)return;
+  await caseCall(btn,"takeoff_case_close",{p_case:c.id,p_reason:"handled-elsewhere",p_note:note.trim().slice(0,1000)||null});
+}
+async function reopenCase(btn,c){
+  if(!confirm("Open this desk case again?\n\nIts uploads go back to the Desk's queue and count as they did before."))return;
+  await caseCall(btn,"takeoff_case_reopen",{p_case:c.id,p_note:null});
+}
+async function caseCall(btn,fn,args){
+  btn.disabled=true;
+  try{
+    await api("/rest/v1/rpc/"+fn,{method:"POST",body:JSON.stringify(args)});
+    await loadPeople();               // the list's counts and the card
+    if(selected)pick(selected,true);  // their activity again, the chip and the place kept
+  }catch(x){btn.disabled=false;alert(dbWords(x.message))}
 }
 
 /* ── pass rate: how many roofers' reports read cleanly ─────────────────── */
 // A roofer's measurement report in the last `days` days (counted back from nowMs), by runClass (runs only).
 // Staff uploads, wall takeoffs and spec books are left out; an upload whose user isn't in the people list
-// counts as a roofer's. n: the reports counted; the pass rate is passed ÷ n.
-function passRate(runs,staffIds,nowMs,days){
+// counts as a roofer's. So is an upload fixed or resolved since (fixed: how many; fixesIn: fixesOf's map), by the
+// day it was uploaded. n: the reports counted; the pass rate is passed ÷ n.
+function passRate(runs,staffIds,nowMs,days,fixesIn){
   const staff=staffIds instanceof Set?staffIds:new Set(staffIds||[]);
   const from=nowMs-days*24*60*60*1000;
-  const s={n:0,passed:0,look:0,held:0,nochecks:0,notread:0,failed:0};
+  const s={n:0,passed:0,look:0,held:0,nochecks:0,notread:0,failed:0,fixed:0};
   for(const r of runs||[]){
     if(!r||staff.has(r.user_id))continue;
     if(!(new Date(r.created_at).getTime()>=from))continue;
     const c=runClass(r);
     if(c==="other")continue;
+    if(fixesIn&&fixesIn.has(r.id)){s.fixed++;continue}
     s.n++;s[c]++;
   }
   return s;
@@ -460,8 +573,9 @@ function rateWords(s){
 function rateWin(label,s){
   const txt=el("div","txt");
   const w=el("div","win",el("div","k",label),el("div","fig",el("div","big"+(s.n&&s.passed===s.n?" all":""),rateWords(s)),txt));
-  if(!s.n){txt.append(el("div","of","No reports yet"));return w}
-  const of=el("div","of",s.passed+" of "+plural(s.n,"report")+" passed");of.title=of.textContent;txt.append(of);
+  if(!s.n&&!s.fixed){txt.append(el("div","of","No reports yet"));return w}
+  // (every report of the window fixed since: none left to count, and the rest line says how many)
+  const of=el("div","of",s.n?s.passed+" of "+plural(s.n,"report")+" passed":"None left to count");of.title=of.textContent;txt.append(of);
   // the rest, in the chips' words, each part kept on one line (all of it in the title, where the card cuts it short)
   const rest=classParts(s,true).map(([,x])=>x);
   // (the dot ends a line, never starts one)
@@ -471,35 +585,49 @@ function rateWin(label,s){
 // runs: every upload, as loadPeople reads them; null when they couldn't be loaded
 function drawRate(runs){
   const box=$("#rate-wins");box.textContent="";
+  if(!seesRate)return; // the card is hidden: no figures are put on the page
   if(!runs){box.append(el("p","empty","Couldn't load the reports."));return}
   const staffIds=new Set(people.filter(p=>p.staff).map(p=>p.user_id));
   const now=Date.now();
-  box.append(rateWin("Last 7 days",passRate(runs,staffIds,now,7)),rateWin("Last 28 days",passRate(runs,staffIds,now,28)));
+  box.append(rateWin("Last 7 days",passRate(runs,staffIds,now,7,fixes)),rateWin("Last 28 days",passRate(runs,staffIds,now,28,fixes)));
 }
 
 /* ── one person ────────────────────────────────────────────────────────── */
 // The person picked lives only in this page's memory: nothing about them goes into its address.
-async function pick(id){
-  selected=id;shown=150;tlFilter="all";tlItems=[];
+// keep: the same person again after a desk case changed (Mark resolved, Reopen): the chip lit, how far the list is
+// shown and what is on screen stay until the fresh activity is in
+async function pick(id,keep){
+  selected=id;
+  if(!keep){shown=150;tlFilter="all";tlItems=[]}
   drawPeople();
   const p=people.find(x=>x.user_id===id);if(!p)return;
   drawWho(p);
   const seq=++loadSeq;
-  $("#tl-filters").textContent="";
-  const tl=$("#timeline");tl.textContent="";tl.append(el("p","empty","Loading…"));
-  $("#tl-panel").style.display="block";$("#tl-count").textContent="…";
-  if(window.matchMedia("(max-width:960px)").matches)$("#who").scrollIntoView({behavior:"smooth",block:"start"});
+  const tl=$("#timeline");
+  if(!keep){
+    $("#tl-filters").textContent="";
+    tl.textContent="";tl.append(el("p","empty","Loading…"));
+    $("#tl-panel").style.display="block";$("#tl-count").textContent="…";
+    if(window.matchMedia("(max-width:960px)").matches)$("#who").scrollIntoView({behavior:"smooth",block:"start"});
+  }
   const q="user_id=eq."+encodeURIComponent(id);
   try{
     const [runs,reports,projects,cases,events]=await Promise.all([
-      all("/rest/v1/takeoff_runs?select=id,created_at,file_name,file_type,parser,outcome,error,checks_passed,checks_total,held_for,roofer_saw,address,system,coverage_in,coil_width_in,roof_area_sqft,wall_area_sqft,panel_count,duration_ms,upload_path,alert,case_id,project_id&"+q+"&order=created_at.desc"),
+      all("/rest/v1/takeoff_runs?select=id,created_at,file_name,file_type,parser,outcome,error,checks_passed,checks_total,held_for,roofer_saw,address,system,coverage_in,coil_width_in,roof_area_sqft,wall_area_sqft,panel_count,duration_ms,upload_path,alert,case_id,project_id,source_sha256&"+q+"&order=created_at.desc"),
       all("/rest/v1/takeoff_reports?select=id,created_at,run_id,option_index,option_count,address,job_name,job_number,customer,file_name,system,coverage_in,coil_width_in,roof_area_sqft,wall_area_sqft,panel_count,verified,pdf_path,source_path,project_id&"+q+"&order=created_at.desc"),
       all("/rest/v1/takeoff_projects?select=id,created_at,name,state,buildings,verified,pdf_path&"+q+"&order=created_at.desc"),
-      all("/rest/v1/takeoff_cases?select=id,created_at,state,uploads,ended_at,end_reason,events,first_run_id&"+q+"&order=created_at.desc"),
+      all("/rest/v1/takeoff_cases?select=id,created_at,state,uploads,ended_at,end_reason,end_note,file_key,events,first_run_id&"+q+"&order=created_at.desc"),
       all("/rest/v1/takeoff_events?select=id,created_at,kind,run_id,report_id,project_id,detail,device&"+q+"&order=created_at.desc")
     ]);
     if(seq!==loadSeq)return;
-    drawTimeline(p,{runs,reports,projects,cases,events});
+    // what the Desk makes of each case still open (takeoff_case_status, as its queue shows it): the takeoff tool
+    // re-runs open cases itself, daily and after each new reader version, and says where one reads cleanly now.
+    // The latest 25; one that can't be read is left out and the upload shows without it.
+    const open=cases.filter(c=>!c.ended_at&&!isProjectCase(c)).slice(0,25);
+    const rows=await Promise.all(open.map(c=>api("/rest/v1/rpc/takeoff_case_status",{method:"POST",body:JSON.stringify({p_case:c.id})}).catch(()=>null)));
+    if(seq!==loadSeq)return;
+    const deskNow=new Map();open.forEach((c,i)=>{if(rows[i])deskNow.set(c.id,rows[i])});
+    drawTimeline(p,{runs,reports,projects,cases,events,deskNow});
   }catch(x){
     if(seq!==loadSeq)return;
     tl.textContent="";tl.append(el("p","errline","Could not load their activity: "+x.message));
@@ -523,8 +651,8 @@ function drawWho(p){
     fact("Last sign-in",p.last_sign_in_at?dateWords(p.last_sign_in_at):"never",p.last_sign_in_at?timeWords(p.last_sign_in_at):null,whenWords(p.last_sign_in_at)),
     // a definite number: their measurement reports that passed (runClass, as on the card)
     fact("Passed",x.passed+" of "+x.n+(x.n?" · "+rateWords(x):""),
-      !x.n?(x.runs?"No measurement reports yet":"No uploads yet"):classParts(x,true).map(([,w])=>w).join(", ")||"every one passed",
-      "Measurement reports they uploaded; wall takeoffs and spec books left out"),
+      classParts(x,true).map(([,w])=>w).join(", ")||(x.n?"every one passed":x.runs?"No measurement reports yet":"No uploads yet"),
+      "Measurement reports they uploaded; wall takeoffs, spec books and uploads fixed since left out"),
     fact("Signed up",dateWords(p.signed_up_at),p.confirmed_at?"email confirmed":"email not confirmed",whenWords(p.signed_up_at))
   ));
   const devs=Array.isArray(p.devices)?p.devices:[];
@@ -609,18 +737,23 @@ function runTags(run,cls){
   return [away];
 }
 
-function runItem(run,rs,casesById){
+// fix: how the upload was fixed or resolved since (fixesOf), if it was; deskNow: what the Desk makes of each open
+// case now (takeoff_case_status), by case id
+function runItem(run,rs,casesById,fix,deskNow){
   const ok=run.outcome==="ok";
   const walls=run.parser==="walls";
-  const cls=runClass(run,rs);
+  // base: what came of the upload itself; cls: where it counts now (fixed, once it is)
+  const base=runClass(run,rs),cls=fix?"fixed":base;
   const {job,extra}=jobOf(rs,run);
-  const head=hd(...runTags(run,cls),el("b",null,job||run.file_name||"(no file name)"));
+  // the first tag keeps what happened at first ("Not read"); the second says it is fixed or resolved now
+  const head=hd(...runTags(run,base),fix?el("span","tag fixed",fixTag(fix)):null,el("b",null,job||run.file_name||"(no file name)"));
   // (a saved report that says double-check is "Needs a look" already)
-  if(cls!=="look"&&rs.some(r=>r.verified===false))head.append(el("span","tag bad","Double-check"));
+  if(base!=="look"&&rs.some(r=>r.verified===false))head.append(el("span","tag bad","Double-check"));
   const kind=fileKind(run.file_type);
   const lines=[];
+  if(fix)lines.push(el("div","ln fixed",fixWords(fix)));
   const held=heldOf(run),saw=sawOf(run);
-  if(cls==="held"){
+  if(base==="held"){
     const why=held?HELD_WORDS[held]||String(held):null;
     lines.push(el("div","ln held","The roofer was told we're finishing it; the desk sends it"+(why?" · held for "+why:"")));
   }
@@ -649,6 +782,12 @@ function runItem(run,rs,casesById){
   if(c)desk.push("desk case "+(c.ended_at?(c.end_reason||c.state||"closed"):"open"));
   else if(run.case_id)desk.push("desk case");
   if(desk.length){const l=el("div","ln");l.append(el("span","tag desk","Desk")," "+desk.join(" · "));lines.push(l)}
+  // an open case the Desk's own re-run reads cleanly today: said on the upload it kept. Sending it from the Desk is
+  // what gets the roofer their takeoff, and what shows here as fixed.
+  const now=c&&!c.ended_at&&deskNow?deskNow.get(c.id):null;
+  const cleanNow=!fix&&!!now&&!!now.recheck&&now.recheck.readsCleanly===true&&(!now.keptRun||now.keptRun===run.id);
+  if(cleanNow)lines.push(el("div","ln fixed","Reads cleanly now: the Desk ran it again"+(now.recheck.at?" "+whenWords(now.recheck.at):"")
+    +(now.recheck.readerVersion?" with Report Reader "+now.recheck.readerVersion:"")+". Send it from the Desk and it shows here as fixed."));
   const acts=el("div","acts");
   rs.slice().sort((a,b)=>(a.option_index||0)-(b.option_index||0)).forEach(r=>{if(r.pdf_path)acts.append(fileBtn(rs.length>1?"Report PDF "+((r.option_index||0)+1):"Report PDF","takeoff-reports",r.pdf_path))});
   const src=run.upload_path?{b:"takeoff-uploads",p:run.upload_path}:(rs.find(r=>r.source_path)?{b:sourceBucketOf(rs.find(r=>r.source_path).source_path),p:rs.find(r=>r.source_path).source_path}:null);
@@ -663,6 +802,18 @@ function runItem(run,rs,casesById){
   acts.append(a);
   // always downloaded, under the roofer's own file name (or the stored file's)
   if(src)acts.append(fileBtn("Measurement File",src.b,src.p,run.file_name||src.p.split("/").pop(),true));
+  // a plain upload's desk case: where it reads cleanly now, the way to the Desk to send it; while it is open, Mark
+  // resolved (for every upload the case covers); once a person closed it, Reopen
+  if(c&&!isProjectCase(c)){
+    if(cleanNow){
+      const d=el("a","mini","Send from the Desk ↗");
+      d.href="https://takeoff.roofcoil.com/desk#"+encodeURIComponent(c.id);d.target="_blank";d.rel="noopener";
+      d.title="Open the Desk's queue at this upload (staff only)";
+      acts.append(d);
+    }
+    if(!c.ended_at&&base!=="passed"&&base!=="other")acts.append(caseBtn("Mark resolved",b=>markResolved(b,c)));
+    else if(c.state==="closed")acts.append(caseBtn("Reopen",b=>reopenCase(b,c)));
+  }
   if(acts.childNodes.length)lines.push(acts);
   return item(run.created_at,head,lines,null,desk.length?[cls,"desk"]:[cls]);
 }
@@ -704,7 +855,9 @@ function drawTimeline(p,d){
   for(const r of d.runs)runsById.set(r.id,r);
   for(const c of d.cases)casesById.set(c.id,c);
   const items=[];
-  for(const r of d.runs)items.push(runItem(r,reportsByRun.get(r.id)||[],casesById));
+  // (with their saved reports known, so a run a saved report says to double-check is no fix)
+  const fx=fixesOf(d.runs,casesById,r=>runClass(r,reportsByRun.get(r.id)||[]));
+  for(const r of d.runs)items.push(runItem(r,reportsByRun.get(r.id)||[],casesById,fx.get(r.id),d.deskNow));
   for(const pr of d.projects)items.push(projectItem(pr));
   for(const c of d.cases)items.push(caseItem(c));
   for(const ev of d.events)items.push(eventItem(ev,reportsById,runsById));
@@ -731,7 +884,7 @@ function drawTimeline(p,d){
 
 /* ── the chips over the Activity list (only in this page's memory, like the person picked) ── */
 const TL_CHIPS=[["all","All"],["passed","Passed"],["look","Needs a look"],["held","Held for the desk"],["nochecks","No checks"],
-  ["notread","Not read"],["failed","Failed"],["other","Walls & spec books"],["desk","Desk"],["projects","Projects"],["quiet","Sign-ins & downloads"]];
+  ["notread","Not read"],["failed","Failed"],["fixed","Fixed"],["other","Walls & spec books"],["desk","Desk"],["projects","Projects"],["quiet","Sign-ins & downloads"]];
 const tlHolds=(it,f)=>f==="all"||it.cats.includes(f);
 function drawTlChips(){
   const box=$("#tl-filters");box.textContent="";
