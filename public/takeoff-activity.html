@@ -28,6 +28,8 @@ body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{displa
    taller than the words and the panels start where they would without it */
 .top{display:grid;grid-template-columns:minmax(572px,1fr) minmax(0,480px);gap:0 18px;align-items:start}
 .rate{position:relative;padding:12px 14px 11px;margin-bottom:12px}
+/* shown only to the pass-rate viewers (RATE_VIEWERS below); for everyone else the words keep their column */
+.rate[hidden]{display:none}
 .rate h2{margin-bottom:6px;line-height:1.2}
 .rate .wins{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .rate .wins>p{grid-column:1/-1;margin:0}
@@ -153,7 +155,7 @@ a.mini{display:inline-flex;align-items:center;line-height:normal;text-decoration
       <h1 class="disp" style="font-size:clamp(24px,3.5vw,34px);margin:0 0 6px">Takeoff activity</h1>
       <p class="lede">Look a roofer up when they need help and see what they did: when they signed in and were last seen, every measurement report they uploaded (which reader read it, or why it was turned away), their takeoffs and saved reports, desk cases, and the PDFs they downloaded. Open any upload in the takeoff tool, with what happened and what to do, or download the file they uploaded.</p>
     </div>
-    <section class="panel rate" id="rate" aria-labelledby="rate-h">
+    <section class="panel rate" id="rate" aria-labelledby="rate-h" hidden>
       <h2 id="rate-h">Pass rate</h2>
       <div class="wins" id="rate-wins">
         <div class="win"><div class="k">Last 7 days</div><div class="fig"><div class="big">…</div><div class="txt"><div class="of">…</div></div></div></div>
@@ -284,6 +286,21 @@ function fileKind(t){
   return m?(READERS[m[1]]||m[1])+" "+m[2].toUpperCase():t;
 }
 
+/* ── who is shown the pass-rate card ───────────────────────────────────── */
+// Not every staff account: only the accounts listed here, each as the SHA-256 (hex) of its account id, so that
+// no account id sits in this public file. To add someone, hash their id:
+//   node -e "console.log(require('crypto').createHash('sha256').update('<account id>').digest('hex'))"
+// This decides what the page shows. Staff still read every upload and its status, which the rest of the page
+// is made of. Anyone not listed, or a browser that can't hash, gets the page without the card.
+const RATE_VIEWERS=new Set(["b171dd22442b67b9d0908b7fac9d1f2c4f1813a1f4a1f930fabd1dc3b296d052"]);
+let seesRate=false;
+async function isRateViewer(id){
+  try{
+    const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(id)));
+    return RATE_VIEWERS.has([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join(""));
+  }catch(x){return false}
+}
+
 /* ── boot: require a staff account ─────────────────────────────────────── */
 document.addEventListener("rc:auth",async e=>{
   const s=e.detail&&e.detail.session;if(!s)return; // auth.js shows its blocking sign-in modal
@@ -291,6 +308,8 @@ document.addEventListener("rc:auth",async e=>{
   let staff=[];
   try{staff=await api("/rest/v1/staff?select=id&id=eq."+s.user.id)}catch(x){}
   if(!staff.length){$("#locked").style.display="block";return}
+  seesRate=await isRateViewer(s.user.id);
+  $("#rate").hidden=!seesRate;
   $("#admin").style.display="block";
   loadPeople();
 });
@@ -471,6 +490,7 @@ function rateWin(label,s){
 // runs: every upload, as loadPeople reads them; null when they couldn't be loaded
 function drawRate(runs){
   const box=$("#rate-wins");box.textContent="";
+  if(!seesRate)return; // the card is hidden: no figures are put on the page
   if(!runs){box.append(el("p","empty","Couldn't load the reports."));return}
   const staffIds=new Set(people.filter(p=>p.staff).map(p=>p.user_id));
   const now=Date.now();
