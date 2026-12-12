@@ -52,6 +52,7 @@ body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{displa
 .rate .how summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
 .rate .how[open]{margin-top:8px;padding-top:8px;border-top:1px solid rgba(15,61,92,.1)}
 .rate .how p{margin:0}
+.rate .how p+p{margin-top:4px}
 .rate .how ul{margin:4px 0 0;padding-left:16px}
 .rate .how b{color:var(--ink-deep);font-weight:600}
 @media(pointer:coarse){.rate .how summary{top:6px;padding:8px 0}}
@@ -168,6 +169,7 @@ a.mini{display:inline-flex;align-items:center;line-height:normal;text-decoration
       <details class="how">
         <summary>How it's counted</summary>
         <p>Measurement reports roofers uploaded, counted back from now. Uploads by staff, wall takeoffs (typed in, nothing uploaded), spec books and uploads fixed since are left out. Pass rate = passed ÷ all of them; the target is 100%.</p>
+        <p>A report the same person ran more than once counts once, as its latest try came out: three tries of one file that weren't read are one report not read. It's the same report when it's the same file: the same content, or, for uploads before 7 December 2026, the same file name. The Activity list still shows every try.</p>
         <ul>
           <li><b>Passed</b>: read and sent to the roofer. Every check passed, or, for a reader with no checks by design (EagleView XML), nothing else held it.</li>
           <li><b>Need a look</b>: read and sent with a check that didn't pass (the roofer was asked to double-check it), or read with checks but not sent (the roofer was asked to upload it again, or for another file).</li>
@@ -175,7 +177,7 @@ a.mini{display:inline-flex;align-items:center;line-height:normal;text-decoration
           <li><b>No checks</b>: read with no checks recorded, and not known to have been sent (older uploads, roof plans, or the roofer was asked to upload it again).</li>
           <li><b>Not read</b>: no reader could read it, or it was turned away.</li>
           <li><b>Failed</b>: the reader stopped with an error.</li>
-          <li><b>Fixed</b> (left out): it didn't pass at first, and since then the desk emailed the roofer the finished takeoff, the roofer ran the same file again and it passed, or someone closed its desk case (Mark resolved here, or at the Desk as handled elsewhere, a duplicate, a test, not roofing or withdrawn). An upload whose case was closed for no reply still counts.</li>
+          <li><b>Fixed</b> (left out): it didn't pass at first, and since then the desk emailed the roofer the finished takeoff, the roofer ran the same file again and it passed, or someone closed its desk case (Mark resolved here, or at the Desk as handled elsewhere, a duplicate, a test, not roofing or withdrawn). An upload whose case was closed for no reply still counts. A report the roofer ran again until it passed counts once, as passed, not as fixed: only its earlier tries show as Fixed in the Activity list.</li>
         </ul>
       </details>
     </section>
@@ -214,6 +216,7 @@ const KEY="sb_publishable_R7JBgFijjjXcYJaggpx-og_Qn4iGdAB";
 const $=s=>document.querySelector(s);
 let token=null, people=[], stats=new Map(), filter="used", selected=null, loadSeq=0, shown=150;
 let fixes=new Map(); // every upload fixed or resolved since, by run id (fixesOf), as the people list and the card count them
+let reportKeys=new Map(); // which report each measurement upload is a run of, by run id (reportsOf): each report counts once
 let tlFilter="all", tlItems=[]; // the Activity chip lit, and the picked person's items (each with the chips it's under)
 
 // refresh the access token before every call so a staff tab left open past
@@ -331,18 +334,23 @@ async function loadPeople(){
     ]);
     people=ps||[];
     stats=new Map();
-    // runs: everything they ran; n: their measurement reports (walls and spec books left out), counted by runClass;
-    // fixed: the ones that didn't pass at first and were fixed or resolved since (fixesOf), left out of n as on the card
+    // runs: everything they ran; n: their measurement reports (walls and spec books left out), each once however often
+    // they ran it (reportsOf: its latest run), counted by runClass; fixed: the reports whose latest run didn't pass at
+    // first and was fixed or resolved since (fixesOf), left out of n as on the card
     const st=id=>{let x=stats.get(id);if(!x){x={runs:0,n:0,passed:0,look:0,held:0,nochecks:0,notread:0,failed:0,fixed:0,walls:0,specs:0,away:0,last:null,events:0,desk:0};stats.set(id,x)}return x};
     fixes=fixesOf(runs,new Map((cases||[]).map(c=>[c.id,c])),r=>runClass(r));
+    reportKeys=reportsOf(runs);
     for(const r of runs){
       const x=st(r.user_id),c=runClass(r);
       x.runs++;x.last=latest(x.last,r.created_at);
       if(c==="other"){x[runKind(r)]++;continue}
       // (turned away at first, whatever came of it since: the "Had a file turned away" chip)
       if(c==="notread"||c==="failed")x.away++;
-      if(fixes.has(r.id)){x.fixed++;continue}
-      x.n++;x[c]++;
+    }
+    for(const r of latestRuns(runs,reportKeys)){
+      const x=st(r.user_id);
+      if(reportFixed(fixes,r)){x.fixed++;continue}
+      x.n++;x[runClass(r)]++;
     }
     for(const c of cases||[])if(!c.ended_at)st(c.user_id).desk++;
     for(const ev of events){const x=st(ev.user_id);x.events++;x.last=latest(x.last,ev.created_at)}
@@ -383,9 +391,10 @@ function drawPeople(){
     b.append(el("div","sub",[p.company,p.name?p.email:null].filter(Boolean).join(" · ")||"—"));
     const use=el("div","use");
     if(x.runs){
-      // the same words as the Activity chips; not read, failed and open desk cases in copper. "uploads": their
-      // measurement reports (the fixed ones too), left out for someone with only wall takeoffs or spec books (not "0 uploads")
-      const up=x.n+x.fixed,parts=up?[plural(up,"upload")]:[];
+      // the same words as the Activity chips; not read, failed and open desk cases in copper. "reports": their
+      // measurement reports, each once however often they ran it (the fixed ones too), left out for someone with only
+      // wall takeoffs or spec books (not "0 reports")
+      const up=x.n+x.fixed,parts=up?[plural(up,"report")]:[];
       const warn=new Set(["notread","failed"]);
       for(const [k,w] of classParts(x))parts.push(warn.has(k)?el("span","warn",w):w);
       if(x.walls)parts.push(plural(x.walls,"wall takeoff"));
@@ -452,7 +461,7 @@ function runClass(run,reports){
   return saw==="takeoff"?"passed":"nochecks";
 }
 // The counts in words, as the chips say them: [class, words], zeros left out (rest: without "passed"). fixed: the
-// uploads fixed or resolved since (fixesOf), which are in none of the other counts.
+// reports whose latest run was fixed or resolved since (reportFixed), which are in none of the other counts.
 function classParts(s,rest){
   return [["passed",s.passed+" passed"],["look",s.look+(s.look===1?" needs":" need")+" a look"],["held",s.held+" held"],
     ["nochecks",s.nochecks+" no checks"],["notread",s.notread+" not read"],["failed",s.failed+" failed"],["fixed",s.fixed+" fixed"]]
@@ -479,6 +488,46 @@ function sameFile(a,b){
   if(a.source_sha256&&b.source_sha256)return a.source_sha256===b.source_sha256;
   const n=nameKey(a);return !!n&&n===nameKey(b);
 }
+
+/* ── one report, however often it was run: counted once ─────────────────── */
+// Which report each measurement upload is a run of: run id → the report's key ("report-0", …); wall takeoffs and spec
+// books get none. runs: uploads (id, user_id, created_at, file_name, source_sha256 and what runKind reads), anyone's. A
+// run is a run of the same person's report when it is the same file (sameFile) as every run of that report so far, so an
+// upload with no SHA-256 can't join two different files that share a name; where more than one report would take it,
+// the one run most lately does. Each report counts once, as its latest run came out (latestRuns), in the pass rate, the
+// people list and the Passed figure; the Activity list and its chips still show every run.
+const runOrder=(a,b)=>new Date(a.created_at)-new Date(b.created_at)||String(a.id).localeCompare(String(b.id));
+function reportsOf(runs){
+  const out=new Map(),byUser=new Map();
+  let next=0;
+  for(const r of [...(runs||[])].filter(r=>r&&!runKind(r)).sort(runOrder)){
+    let open=byUser.get(r.user_id);if(!open){open=[];byUser.set(r.user_id,open)}
+    let g=null;
+    for(const o of open)if(o.runs.every(m=>sameFile(r,m))&&(!g||runOrder(o.last,g.last)>0))g=o;
+    if(!g){g={key:"report-"+(next++),runs:[],last:null};open.push(g)}
+    g.runs.push(r);g.last=r;
+    out.set(r.id,g.key);
+  }
+  return out;
+}
+// Of each report among runs, its latest run (runOrder), in no set order; runs no report holds (wall takeoffs, spec
+// books) are left out. reportsIn: reportsOf's map; without one, each upload counts as a report of its own.
+function latestRuns(runs,reportsIn){
+  const by=new Map();
+  for(const r of runs||[]){
+    if(!r||runKind(r))continue;
+    const k=reportsIn?reportsIn.get(r.id):r.id;
+    if(k==null)continue;
+    const b=by.get(k);
+    if(!b||runOrder(r,b)>0)by.set(k,r);
+  }
+  return [...by.values()];
+}
+// Whether a report counts as fixed: its latest run r was fixed or resolved since (fixesIn: fixesOf's map). Fixed
+// "again" (the same file run later and passed) can't settle a report's latest run, as that passing run would be the
+// report's latest itself; where fixesOf still finds one (a run with no SHA-256 between two different files of one
+// name), the report counts as its latest run came out.
+const reportFixed=(fixesIn,r)=>{const f=fixesIn&&fixesIn.get(r.id);return !!f&&f.how!=="again"};
 // Every upload fixed or resolved since, by run id: {how, at, note}. runs: uploads (id, user_id, created_at, file_name,
 // source_sha256, case_id and what runClass reads), anyone's; casesById: their desk cases; classOf: an upload's own
 // status (runClass). An upload that passed, a wall takeoff and a spec book are never here. how, in this order:
@@ -542,21 +591,19 @@ async function caseCall(btn,fn,args){
 }
 
 /* ── pass rate: how many roofers' reports read cleanly ─────────────────── */
-// A roofer's measurement report in the last `days` days (counted back from nowMs), by runClass (runs only).
-// Staff uploads, wall takeoffs and spec books are left out; an upload whose user isn't in the people list
-// counts as a roofer's. So is an upload fixed or resolved since (fixed: how many; fixesIn: fixesOf's map), by the
-// day it was uploaded. n: the reports counted; the pass rate is passed ÷ n.
-function passRate(runs,staffIds,nowMs,days,fixesIn){
+// The roofers' measurement reports in the last `days` days (counted back from nowMs), each once however often it was
+// run, as its latest run came out (reportsIn: reportsOf's map; latestRuns), by runClass (runs only); a report is in the
+// window when its latest run is. Staff uploads, wall takeoffs and spec books are left out; an upload whose user isn't in
+// the people list counts as a roofer's. A report whose latest run was fixed or resolved since (reportFixed; fixesIn:
+// fixesOf's map) is left out of n and counted in fixed. n: the reports counted; the pass rate is passed ÷ n.
+function passRate(runs,staffIds,nowMs,days,fixesIn,reportsIn){
   const staff=staffIds instanceof Set?staffIds:new Set(staffIds||[]);
   const from=nowMs-days*24*60*60*1000;
   const s={n:0,passed:0,look:0,held:0,nochecks:0,notread:0,failed:0,fixed:0};
-  for(const r of runs||[]){
-    if(!r||staff.has(r.user_id))continue;
-    if(!(new Date(r.created_at).getTime()>=from))continue;
-    const c=runClass(r);
-    if(c==="other")continue;
-    if(fixesIn&&fixesIn.has(r.id)){s.fixed++;continue}
-    s.n++;s[c]++;
+  const inWindow=(runs||[]).filter(r=>r&&!staff.has(r.user_id)&&new Date(r.created_at).getTime()>=from);
+  for(const r of latestRuns(inWindow,reportsIn)){
+    if(reportFixed(fixesIn,r)){s.fixed++;continue}
+    s.n++;s[runClass(r)]++;
   }
   return s;
 }
@@ -589,7 +636,7 @@ function drawRate(runs){
   if(!runs){box.append(el("p","empty","Couldn't load the reports."));return}
   const staffIds=new Set(people.filter(p=>p.staff).map(p=>p.user_id));
   const now=Date.now();
-  box.append(rateWin("Last 7 days",passRate(runs,staffIds,now,7,fixes)),rateWin("Last 28 days",passRate(runs,staffIds,now,28,fixes)));
+  box.append(rateWin("Last 7 days",passRate(runs,staffIds,now,7,fixes,reportKeys)),rateWin("Last 28 days",passRate(runs,staffIds,now,28,fixes,reportKeys)));
 }
 
 /* ── one person ────────────────────────────────────────────────────────── */
@@ -649,10 +696,10 @@ function drawWho(p){
   box.append(el("div","facts",
     fact("Last seen",ago(p._active),"any RoofCoil tool",whenWords(p._active)),
     fact("Last sign-in",p.last_sign_in_at?dateWords(p.last_sign_in_at):"never",p.last_sign_in_at?timeWords(p.last_sign_in_at):null,whenWords(p.last_sign_in_at)),
-    // a definite number: their measurement reports that passed (runClass, as on the card)
+    // a definite number: their measurement reports that passed, each once (runClass, as on the card)
     fact("Passed",x.passed+" of "+x.n+(x.n?" · "+rateWords(x):""),
       classParts(x,true).map(([,w])=>w).join(", ")||(x.n?"every one passed":x.runs?"No measurement reports yet":"No uploads yet"),
-      "Measurement reports they uploaded; wall takeoffs, spec books and uploads fixed since left out"),
+      "Measurement reports they uploaded, each once however often they ran it (as its latest try came out); wall takeoffs, spec books and reports fixed since left out"),
     fact("Signed up",dateWords(p.signed_up_at),p.confirmed_at?"email confirmed":"email not confirmed",whenWords(p.signed_up_at))
   ));
   const devs=Array.isArray(p.devices)?p.devices:[];
