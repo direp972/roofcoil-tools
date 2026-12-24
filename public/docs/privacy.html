@@ -44,7 +44,7 @@
   <div class="wrap" style="padding-block:clamp(34px,5vw,56px)">
     <p class="eyebrow" style="color:#C7D6E2">RoofCoil &middot; Legal</p>
     <h1 style="font-family:var(--disp);font-size:clamp(26px,4vw,42px);text-transform:uppercase;font-weight:700;margin:6px 0;text-shadow:0 2px 18px rgba(0,0,0,.5)">Privacy policy</h1>
-    <p class="sub">Plain-English version of what we keep, why, and who sees it. Last updated December 22, 2026.</p>
+    <p class="sub">Plain-English version of what we keep, why, and who sees it. Last updated December 24, 2026.</p>
   </div>
 </div>
 
@@ -57,8 +57,9 @@
   <div class="step"><h3><span class="sn">2</span>What we collect</h3>
     <p>Only what the tools need to work:</p>
     <ul>
-      <li><strong>Account details</strong> &mdash; name, company, phone, and email when you create an account. If you sign in with Google, Google shares your name, email address, and profile picture with us; we do not see your Google password and cannot read anything else in your Google account.</li>
+      <li><strong>Account details</strong> &mdash; name, company, phone, email, and ZIP code when you create an account. If you sign in with Google, Google shares your name, email address, and profile picture with us; we do not see your Google password and cannot read anything else in your Google account.</li>
       <li><strong>Orders and quotes</strong> &mdash; the panels, trim, measurements, colors, notes, photos, and delivery or pickup details you enter in the Panel &amp; Trim apps, tied to your account.</li>
+      <li><strong>Takeoff uploads</strong> &mdash; the measurement reports, plan sets, and drawings you upload to the takeoff tool at takeoff.roofcoil.com, the job details you enter with them, and the takeoffs made from them, tied to your account. These files usually show the property's address, and can show the owner's name. In the tool, only your account and our staff can open them. When the tool can't read a file, or its checks don't all pass, our staff may be emailed about it, often with the file attached, so we can finish the takeoff or teach the tool to read that kind of file. Uploads stay on file; none are deleted automatically.</li>
       <li><strong>Directory applications</strong> &mdash; the company, contact, location, product, color, and file details a supplier or fabricator submits through Get Listed. Approved listings are published on the directory as submitted.</li>
       <li><strong>Site usage</strong> &mdash; anonymous page-view analytics (Vercel Web Analytics) and the browser storage that keeps you signed in and remembers your color picks and last page. We do not run advertising trackers.</li>
     </ul>
@@ -76,12 +77,14 @@
 
   <div class="step"><h3><span class="sn">4</span>Who handles it for us</h3>
     <ul>
-      <li><strong>Supabase</strong> &mdash; the database and sign-in service that stores accounts, orders, and applications.</li>
+      <li><strong>Supabase</strong> &mdash; the database and sign-in service that stores accounts, orders, applications, and takeoff files.</li>
       <li><strong>Vercel</strong> &mdash; hosts the site and provides anonymous analytics.</li>
-      <li><strong>Resend</strong> &mdash; delivers account emails from roofcoil.com.</li>
+      <li><strong>Resend</strong> &mdash; delivers account emails from roofcoil.com, and takeoff emails, which can carry an uploaded file or a finished takeoff.</li>
       <li><strong>Google</strong> &mdash; only if you choose Sign in with Google.</li>
       <li><strong>Microsoft 365</strong> &mdash; the orders@roofcoil.com mailbox where alerts and your messages land.</li>
-      <li><strong>Anthropic</strong> &mdash; its Claude AI models read the photo you send with Scan a Sketch in the Panel &amp; Trim apps. In the takeoff tool, when our staff run a PDF of plans (one you uploaded or sent us) and the tool can't find the roof plan, or can't confirm its roof, scale, or pitch, on its own, Claude is shown pictures of the PDF's pages and close-ups cut from them. Anthropic receives only those pictures and whatever is printed on them, such as the names and job address in a title block; it does not receive the file's name or your account details.</li>
+      <li><strong>Anthropic</strong> &mdash; its Claude AI models read the photo you send with Scan a Sketch in the Panel &amp; Trim apps. In the takeoff tool, when our staff run a PDF of plans (one you uploaded or sent us) and the tool can't find the roof plan, or can't confirm its roof, scale, or pitch, on its own, Claude is shown pictures of the PDF's pages and close-ups cut from them. For both of these, Anthropic receives only the pictures and whatever is printed on them, such as the names and job address in a title block, not the file's name or your account details. Separately, our staff may use Claude to fix and test the takeoff tool with files you uploaded or sent us: mostly ones it can't read or gets wrong, and some it already reads correctly. Anthropic then receives what is in the file, and can receive its name and which account it came from.</li>
+      <li><strong>OpenStreetMap</strong> &mdash; its map search finds where an address is. It can be sent the ZIP on your account, to start you at the nearest shop; the job site address you enter for panels run on site; and the address and city of each location on a directory application, to check them. It is not sent your name or your order.</li>
+      <li><strong>OSRM</strong> &mdash; a driving-distance service (router.project-osrm.org). For panels run on site, it is sent the map points of the shop and the job site, and sends back the road miles used to figure mileage. Your browser contacts OpenStreetMap and OSRM directly, so, like any website, they also see your internet (IP) address.</li>
     </ul>
   </div>
 
@@ -96,6 +99,7 @@
   <div class="step"><h3><span class="sn">6</span>Changes</h3>
     <p>If this policy changes in a way that matters, the date at the top moves and the change is noted here. The site is intended for businesses and adults; we do not knowingly collect information from children.</p>
     <p><strong>December 22, 2026</strong> &mdash; Anthropic added to the service providers in section 4, for reading sketch photos and plan pages.</p>
+    <p><strong>December 24, 2026</strong> &mdash; Takeoff uploads added to section 2, and OpenStreetMap and OSRM to section 4. The Anthropic entry is corrected: it said Anthropic receives only pictures, and left out that our staff may use Claude to fix and test the takeoff tool with uploaded files. The Supabase and Resend entries now mention takeoff files, and the account details in section 2 now list the ZIP code.</p>
   </div>
 
   <p data-rc-versions="website" class="mono" style="font-size:10.5px;color:var(--steel);letter-spacing:.05em;font-variant-numeric:tabular-nums;margin:28px 0 0"></p>
