@@ -119,6 +119,7 @@ body:has(#locked:not([style*="none"]),#admin:not([style*="none"])) .tkver{displa
 .item .hd b{font-weight:600}
 .item .ln{font-size:12.5px;color:#4E6273;margin-top:3px;line-height:1.55;word-break:break-word}
 .item .why{font-size:12.5px;color:#7A4520;background:#FBF3EC;border-left:3px solid rgba(160,96,46,.5);padding:6px 10px;margin-top:6px;line-height:1.5;white-space:pre-line;word-break:break-word}
+.item .why.past{color:inherit;background:none;border-left-color:rgba(0,0,0,.15);opacity:.75}
 .item .opts{margin:6px 0 0;padding:0;list-style:none}
 .item .opts li{font-size:12.5px;color:#4E6273;line-height:1.55}
 .item .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
@@ -792,13 +793,16 @@ function runItem(run,rs,casesById,fix,deskNow){
   // base: what came of the upload itself; cls: where it counts now (fixed, once it is)
   const base=runClass(run,rs),cls=fix?"fixed":base;
   const {job,extra}=jobOf(rs,run);
-  // the first tag keeps what happened at first ("Not read"); the second says it is fixed or resolved now
-  const head=hd(...runTags(run,base),fix?el("span","tag fixed",fixTag(fix)):null,el("b",null,job||run.file_name||"(no file name)"));
+  // Fixed (the roofer has the takeoff now): only "Fixed" is tagged, and what happened at first ("Not read") is a quiet
+  // line below. Resolved (its case was closed, and nothing says they got one) keeps the first tag beside "Resolved".
+  const fixed=!!fix&&fixTag(fix)==="Fixed",first=runTags(run,base);
+  const head=hd(...(fixed?[el("span","tag ok","Fixed")]:first),fix&&!fixed?el("span","tag fixed",fixTag(fix)):null,el("b",null,job||run.file_name||"(no file name)"));
   // (a saved report that says double-check is "Needs a look" already)
   if(base!=="look"&&rs.some(r=>r.verified===false))head.append(el("span","tag bad","Double-check"));
   const kind=fileKind(run.file_type);
   const lines=[];
   if(fix)lines.push(el("div","ln fixed",fixWords(fix)));
+  if(fixed)lines.push(ln("At first: "+first.filter(Boolean).map(t=>t.textContent).join(" · ").toLowerCase()));
   const held=heldOf(run),saw=sawOf(run);
   if(base==="held"){
     const why=held?HELD_WORDS[held]||String(held):null;
@@ -813,7 +817,7 @@ function runItem(run,rs,casesById,fix,deskNow){
     num(run.duration_ms)!=null?"took "+Math.max(1,Math.round(run.duration_ms/1000))+" s":null));
   else{
     lines.push(ln(run.parser&&run.parser!=="none"?"The "+readerName(run.parser)+" reader tried it":"No reader for this file",num(run.duration_ms)!=null?"took "+Math.max(1,Math.round(run.duration_ms/1000))+" s":null));
-    if(run.error)lines.push(el("div","why",run.error));
+    if(run.error)lines.push(el("div",fixed?"why past":"why",run.error));
   }
   if(rs.length){
     const ul=el("ul","opts");
